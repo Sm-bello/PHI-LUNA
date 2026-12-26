@@ -1,20 +1,93 @@
 benchmark_id: "BM_VAC_001_MACROBBIE_2025_ROUGH_VACUUM"
 category: "vacuum"
-title: "Micro-Mg + Milled Lunar Regolith Simulant Rough-Vacuum (<200 Pa) Burn & Calorimetry"
+title: "Micro-Mg + Ball-Milled JSC-1A Rough-Vacuum (<200 Pa) Ignition, Burn Rates & Ar DSC-TGA"
 gate_target: 4
 split_role: "BLIND_HOLD_OUT"
+primary_classification: "HELD_OUT_VALIDATION"
 source_citation: "MacRobbie, C. J., Wang, A., Hickey, J.-P., & Wen, J. Z. (2025). In-situ thermite combustion of micro magnesium fuel and lunar regolith simulant nanoparticles. Fuel, 382, 133722."
 doi: "10.1016/j.fuel.2024.133722"
+source_verification_status: "VERIFIED_FULL_TEXT_PDF"
 input_spec:
-  feedstock_id: "LMS_1_EXOLITH_MARE"
+  feedstock_id: "JSC_1A_MACROBBIE_2025"
   reducer: "Mg"
+  reducer_spec: "Micro-Mg, unmilled, sieved through 325 mesh (~44 um) (Section 2.1, p. 3)"
   fuel_wt_pct: 20.0
+  fuel_wt_pct_tested: [20.0, 30.0, 40.0]
+  ball_milling_hours_tested: [0, 2, 5, 10]
+  particle_size_um_table2:
+    bm_0h_raw: { D10: 17.0, D50: 85.0, D90: 360.0 }
+    bm_2h: { D10: 0.461, D50: 0.746, D90: 13.4 }
+    bm_5h: { D10: 0.461, D50: 0.717, D90: 10.1 }
+    bm_10h: { D10: 0.473, D50: 0.748, D90: 3.11 }
+  pellet_spec:
+    mass_mg: 30.0
+    diameter_mm: 3.0
+    height_mm: 3.0
+    compaction_pressure_psi: 250.0
+    compaction_duration_min: 1.0
+    substrate: "Acrylic base with two-sided tape (Section 2.2, p. 3)"
+  ignition_source: "5 W 532 nm CW laser at 95% intensity (4.75 W), up to 2 s exposure (Section 2.2, p. 3; Section 3.2.1-3.2.2, p. 6)"
   initial_temperature_K: 298.15
-  pressure_Pa: 150.0
+  chamber_volume_ft3: 0.5
+  pressure_Pa: 200.0
+  pressure_condition: "Residual air pumped below 200 Pa before each test; one test at 80 Pa showed no noticeable difference (Section 2.2, p. 3)."
+  atmosphere: "Rough vacuum (residual air < 200 Pa) for combustion; 200 mL/min Ar flow for DSC-TGA"
 reference_output:
-  metric: "measured_reaction_heat_MJ_per_kg_batch"
-  unit: "MJ/kg_batch"
-  value: 0.40
-  uncertainty_or_tolerance_95: 0.12
+  metric: "dsc_argon_energy_release_J_per_g"
+  unit: "J/g"
+  value: 400.0
+  uncertainty_or_tolerance_95: null
+  condition: "DSC-TGA in argon (Netzsch STA 449 F1, RT to 1200 C at 20 C/min, 200 mL/min Ar; NOT vacuum combustion). Paper reports '~400 J/g' in Abstract/Section 3.3/Section 4; exact Table 2 values (p. 4) for 20% Mg are 355 (0 h), 384 (2 h), 398 (5 h), 405 (10 h) J/g. No uncertainty bar is reported in the paper."
+  source_location: "Abstract (p. 1), Section 2.2 (p. 3), Table 2 (p. 4), Section 3.1.3 (pp. 4-5), Fig. 4 (p. 6)"
+held_out_targets:
+  dsc_tga_argon_table2_p4:
+    atmosphere: "Ar (200 mL/min), slow heating 20 C/min to 1200 C"
+    uncertainty_reported: false
+    energy_release_J_g:
+      bm_0h: { mg_20: 355, mg_30: 514, mg_40: 743 }
+      bm_2h: { mg_20: 384, mg_30: 528, mg_40: 774 }
+      bm_5h: { mg_20: 398, mg_30: 542, mg_40: 792 }
+      bm_10h: { mg_20: 405, mg_30: 557, mg_40: 797 }
+    onset_temperature_C:
+      bm_0h: { mg_20: 551, mg_30: 545, mg_40: 542 }
+      bm_2h: { mg_20: 548, mg_30: 514, mg_40: 507 }
+      bm_5h: { mg_20: 558, mg_30: 513, mg_40: 504 }
+      bm_10h: { mg_20: 555, mg_30: 544, mg_40: 505 }
+  vacuum_burn_speeds_mm_s:
+    chamber_condition: "Residual air < 200 Pa (Section 2.2, p. 3)"
+    mg_20_bm_5h_optical:
+      value: 2.3
+      uncertainty: 0.2
+      unit: "mm/s"
+      source_location: "Table 4 (p. 7); Section 3.2.2 (p. 6)"
+    mg_20_bm_5h_thermal_pyrometry_vertical:
+      value: 2.4
+      uncertainty: 0.2
+      unit: "mm/s"
+      source_location: "Table 4 (p. 7); Section 3.2.4 (p. 9)"
+    mg_20_bm_5h_spinning_wave_local:
+      value: 6.4
+      uncertainty: null
+      unit: "mm/s"
+      note: "Approximate local spinning combustion-wave front speed between 1.26 s and 1.44 s"
+      source_location: "Section 3.2.4 (p. 9); Fig. 8D (p. 9)"
+    mg_20_bm_10h_optical:
+      value: 2.8
+      uncertainty: 0.2
+      unit: "mm/s"
+      source_location: "Table 4 (p. 7); Section 3.2.2 (p. 6)"
+    abstract_range_clarification: "Abstract (p. 1) quotes '2.3 and 5.9 mm/s' in vacuum and air, respectively; 5.9 +/- 0.5 mm/s is the open-air thermal test for 30% Mg 5 h BM (Table 4, p. 7), NOT a vacuum burn rate."
+  vacuum_peak_temperature_C:
+    mg_20_bm_5h_front: { value: 1450.0, note: "Approximate reaction-front temperature via 2-color pyrometry; post-flame ~1100 C; Conclusions p. 10 summarizes 'near 1400 C'", source_location: "Section 3.2.4 (p. 8); Fig. 8B-C (p. 9)" }
+  vacuum_ignition_outcomes:
+    chamber_condition: "Residual air < 200 Pa, 2 s laser exposure at 4.75 W (Section 3.2.2, p. 6)"
+    bm_0h_all_mg_loadings: "DID_NOT_IGNITE"
+    bm_2h_all_mg_loadings: "DID_NOT_IGNITE"
+    mg_20_bm_5h: "IGNITED_STEADY_DEFLAGRATION"
+    mg_20_bm_10h: "IGNITED_STEADY_DEFLAGRATION"
+    mg_30_bm_5h_and_10h: "EXPLODED_INCOMPLETE_REACTION"
+    mg_40_bm_5h_and_10h: "EXPLODED_INCOMPLETE_REACTION"
+    ignition_delay_note: "Approximately 2-3x longer than open air (air delays in Table 3, p. 6: 20% Mg 5 h = 700 ms, 10 h = 600 ms)."
+    source_location: "Section 3.2.2 (p. 6); Table 3 (p. 6)"
 reproduction_command: "phi-luna audit-benchmarks"
-notes: "UNVERIFIED_SOURCE (Gate 2.2 audit, docs/benchmark-registry-audit.md). Full text is paywalled on ScienceDirect and has NOT been inspected in this repository. External bibliographic snippets indicate MacRobbie et al. (2025) used JSC-1A (NOT LMS-1) and report DSC-TGA / argon flow measurements alongside combustion tests; the 0.40 MJ/kg (400 J/g) heat, +/- 0.12 MJ/kg uncertainty, 150 Pa pressure, and exact page/figure/table remain UNVERIFIED_SOURCE. Primary Gate 2.2 classification: HELD_OUT_VALIDATION (INFORMATIONAL_ONLY) — reserved out-of-calibration for Gate 4, NOT genuinely blind because the target value is already known to the development team. Do NOT alter numeric reference values until archival full text is retrieved and audited."
+notes: "VERIFIED AGAINST OPEN-ACCESS FULL TEXT PDF (CC BY-NC 4.0, Fuel 382 (2025) 133722). Primary Gate 2.2 classification: HELD_OUT_VALIDATION (locked out of Gate 1-3 calibration via split_role=BLIND_HOLD_OUT; NOT genuinely blind because values are already known to the team). Corrects prior LMS-1 error to JSC-1A, explicitly labels ~400 J/g as DSC-TGA in 200 mL/min Ar (NOT vacuum combustion), removes unsupported +/-0.12 MJ/kg bar, and records vacuum (<200 Pa) burn speeds and ignition outcomes from Section 3.2.2, Section 3.2.4, and Table 4."

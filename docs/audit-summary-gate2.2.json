@@ -96,12 +96,20 @@
       "benchmark_id": "BM_VAC_001_MACROBBIE_2025_ROUGH_VACUUM",
       "split_role": "BLIND_HOLD_OUT",
       "primary_classification": "HELD_OUT_VALIDATION",
-      "source_status": "UNVERIFIED_SOURCE",
-      "acceptance_integrity": "INFORMATIONAL_ONLY",
+      "source_status": "VERIFIED_FULL_TEXT_PDF",
+      "acceptance_integrity": "HELD_OUT_TARGETS_WITH_TABLE4_ERROR_BARS",
       "runner_status": "BLIND_LOCKED",
-      "reference": 0.40,
-      "reference_tol_95": 0.12,
-      "notes": "Suspected JSC-1A vs LMS-1 feedstock mismatch and argon DSC-TGA vs vacuum-burn ambiguity. Not genuinely blind."
+      "feedstock_id": "JSC_1A_MACROBBIE_2025",
+      "pressure_condition": "<200 Pa residual air (one test at 80 Pa)",
+      "dsc_argon_energy_release_J_g": 400.0,
+      "dsc_argon_uncertainty_reported": false,
+      "vacuum_burn_speeds_mm_s": {
+        "mg_20_bm_5h_optical": {"value": 2.3, "uncertainty": 0.2, "source": "Table 4 (p. 7)"},
+        "mg_20_bm_5h_thermal_vertical": {"value": 2.4, "uncertainty": 0.2, "source": "Table 4 (p. 7); Sec. 3.2.4 (p. 9)"},
+        "mg_20_bm_5h_spinning_wave": {"value": 6.4, "uncertainty": null, "source": "Sec. 3.2.4 (p. 9); Fig. 8D"},
+        "mg_20_bm_10h_optical": {"value": 2.8, "uncertainty": 0.2, "source": "Table 4 (p. 7)"}
+      },
+      "notes": "Verified from open-access Fuel 382 (2025) 133722 PDF. Corrected LMS-1 -> JSC-1A, labeled ~400 J/g as Ar DSC-TGA, removed unsupported +/-0.12 bar, added vacuum burn speeds & ignition outcomes. Not genuinely blind."
     }
   ],
   "thermodynamic_phase_audit": {
@@ -126,7 +134,7 @@
   "defects": [
     {"id": "G22-C1", "severity": "CRITICAL", "wp": "WP4", "summary": "molten_slag empty up to 2300 K; 16 liquid minerals in solid_phase; no incipient slag seed"},
     {"id": "G22-C2", "severity": "CRITICAL", "wp": "WP4", "summary": "All 19 slag/alloy pairwise interaction parameters lack traceable citations (ILLUSTRATIVE_ASSUMPTION)"},
-    {"id": "G22-C3", "severity": "CRITICAL", "wp": "WP1", "summary": "BM_VAC_001 UNVERIFIED_SOURCE with suspected JSC-1A vs LMS-1 and DSC-TGA/Ar ambiguity"},
+    {"id": "G22-C3", "severity": "RESOLVED", "wp": "WP1", "summary": "BM_VAC_001 verified from open-access Fuel 382 (2025) 133722 PDF: JSC-1A, <200 Pa, ~400 J/g Ar DSC-TGA (+/-0.12 removed), vacuum burn speeds & ignition outcomes added"},
     {"id": "G22-C4", "severity": "CRITICAL", "wp": "WP1", "summary": "BM_COMB_001 1.8 +/- 0.5 mm/s UNVERIFIED_SOURCE; missing geometry/porosity/PSD/ignition"},
     {"id": "G22-H1", "severity": "HIGH", "wp": "WP3", "summary": "Interval-overlap falsification allows up to 2.772 sigma discrepancy to pass silently"},
     {"id": "G22-H2", "severity": "HIGH", "wp": "WP2", "summary": "No active benchmarks are experimental validation; held-out mislabeled as genuinely blind"},
