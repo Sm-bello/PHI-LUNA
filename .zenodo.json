@@ -1,0 +1,28 @@
+{
+  "title": "PHI-LUNA: Physics-Based Digital Twin for Lunar Regolith Thermochemical and Metallothermic Processing",
+  "upload_type": "software",
+  "description": "A simulation-first aerospace and computational materials research framework investigating aluminothermic and magnesiothermic (thermite / geothermite / SHS) reactions of lunar regolith for in-situ alloy/cermet extraction and high-grade thermal energy generation under lunar vacuum and 1/6 g.",
+  "creators": [
+    {
+      "name": "Sani, Mohammed Bello",
+      "affiliation": "Physics Hybrid Integrity Lab (PHI Lab)"
+    }
+  ],
+  "keywords": [
+    "lunar ISRU",
+    "in-situ resource utilization",
+    "lunar regolith",
+    "thermite reaction",
+    "aluminothermic reduction",
+    "magnesiothermic reduction",
+    "geothermite",
+    "self-propagating high-temperature synthesis",
+    "CALPHAD thermodynamics",
+    "vacuum radiative-conductive heat transfer",
+    "reduced gravity melt separation",
+    "lunar night thermal energy storage",
+    "multiphysics simulation",
+    "physics-informed digital twin",
+    "aerospace engineering"
+  ]
+}

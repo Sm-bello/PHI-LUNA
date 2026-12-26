@@ -1,183 +1,332 @@
 # PHI-LUNA
-### Physics-Informed Lunar Resource and Thermochemical Systems Digital Twin
+### Physics-Based Digital Twin for Lunar Regolith Thermochemical Processing and In-Situ Resource Utilization
 
-**An engineering research initiative by Physics Hybrid Integrity Lab (PHI Lab).**
+<p align="left">
+  <img src="https://img.shields.io/badge/Research-Active%20Development-blue" alt="Research status">
+  <img src="https://img.shields.io/badge/Approach-Physics--First-orange" alt="Physics first">
+  <img src="https://img.shields.io/badge/Validation-Simulation--First-lightgrey" alt="Simulation first">
+  <img src="https://img.shields.io/badge/Organization-PHI%20Lab-111111" alt="PHI Lab">
+</p>
 
-[![Research](https://img.shields.io/badge/Research-Lunar%20ISRU-blue)]()
-[![Domain](https://img.shields.io/badge/Domain-Aerospace%20Engineering-0A66C2)]()
-[![Approach](https://img.shields.io/badge/Approach-Physics--First-success)]()
-[![Status](https://img.shields.io/badge/Status-Research%20%26%20Development-orange)]()
+**PHI-LUNA** is a research and engineering initiative focused on developing a physics-based computational framework for assessing thermochemical material extraction and heat-generation pathways using lunar regolith—specifically investigating **aluminothermic and magnesiothermic (thermite / geothermite / self-propagating high-temperature synthesis, SHS) reactions** across lunar mare, highlands, and beneficiated ilmenite ($\mathrm{FeTiO_3}$) feedstocks.
+
+The project investigates whether selected thermite-type or coupled thermochemical reduction pathways can be modelled as candidate processes for lunar in-situ resource utilization (ISRU), metal/cermet extraction, and dispatchable high-grade process heat (including lunar-night thermal energy storage and endothermic ISRU coupling). It combines regolith mineralogical characterization, non-ideal CALPHAD / Gibbs reaction thermodynamics, radiative–conductive vacuum heat-transfer modelling, reduced-gravity ($1/6\,g$) slag–metal separation physics, Monte-Carlo radiation transport, uncertainty quantification, and—where justified—physics-constrained surrogate models.
+
+> **Research status:** This repository is a simulation-first research framework under development. The presence of a model, workflow, or proposed module does not imply that a process has been experimentally demonstrated or established as viable for lunar operations.
 
 ---
 
-## 1. Overview
+## Research Documentation & Technical Monographs
 
-PHI-LUNA is a simulation-first aerospace research initiative investigating the thermochemical utilization of lunar regolith for material extraction and thermal energy generation.
+| Document | Scope & Deliverables |
+|---|---|
+| [`docs/state-of-the-art-and-gap-analysis.md`](docs/state-of-the-art-and-gap-analysis.md) | Mare vs. highlands oxide/mineralogy audit ($\mathrm{Fe^{2+}}$ vs. terrestrial $\mathrm{Fe_2O_3}$, amorphous agglutinitic glass), thermodynamic Ellingham/enthalpy hierarchy, NASA/ESA/JAXA/ASI (*ORACLE*, MRE, FFC-Cambridge, CaRD) audit, vacuum & $1/6\,g$ physics gaps, and **P1–P10 criticality-ranked PhD gap table**. |
+| [`docs/multiphysics-simulation-architecture.md`](docs/multiphysics-simulation-architecture.md) | Coupled 5-layer simulation stack (`FactSage FToxid` / `Cantera` / `pycalphad` $\rightarrow$ heterogeneous SHS kinetics & phase-field/VOF Stokes–Marangoni melt coalescence $\rightarrow$ vacuum radiative–conductive porous-bed heat transfer & Knudsen volatilization $\rightarrow$ reactor scale-up & 5-rung terrestrial validation ladder). |
+| [`docs/phd-research-program-and-proposal.md`](docs/phd-research-program-and-proposal.md) | 36-month aerospace engineering doctoral research hierarchy (Years 1–3 RQs, methods, kill criteria, foundational literature), resolution of 7 core PhD research questions, governing PDEs, 8-stage engineering deliverables roadmap, and small-lab feasibility assessment. |
+| [`docs/research-objectives.md`](docs/research-objectives.md) | Primary and supporting research questions, scope exclusions, and strict 5-tier evidence classification standard. |
+| [`docs/scientific-foundations.md`](docs/scientific-foundations.md) | First-principles conventions for regolith composition bases, reaction stoichiometry, equilibrium limits, vacuum thermal transport, and epistemic uncertainty separation. |
+| [`docs/system-architecture.md`](docs/system-architecture.md) | Modular software contracts, verification gates, data-exchange schemas, and model maturity states (`planned` $\rightarrow$ `validated_for_defined_use`). |
+| [`docs/verification-and-validation.md`](docs/verification-and-validation.md) | Code verification checklist (conservation closure, MMS, mesh convergence) and terrestrial simulant validation protocol. |
+| [`docs/data-governance.md`](docs/data-governance.md) | Provenance, licensing, unit traceability, and checksum rules for lunar regolith and thermochemical datasets. |
+| [`docs/roadmap.md`](docs/roadmap.md) | Phase-by-phase implementation checklist from scientific definition to safety-reviewed simulant validation. |
 
-The project explores how naturally occurring lunar mineral oxides could serve as feedstock for thermochemical reduction processes, potentially supporting future lunar industrial infrastructure.
+---
 
-Our objective is to develop a physics-based computational environment capable of evaluating reaction feasibility, thermal behaviour, material recovery potential, process efficiency, and operating constraints under lunar environmental conditions.
+## 1. Research motivation
 
-Rather than beginning with expensive physical infrastructure, PHI-LUNA establishes a computational foundation through thermodynamic modelling, numerical simulation, virtual experimentation, and progressively validated intelligent models.
+Future lunar surface infrastructure may benefit from the ability to use locally available materials rather than relying exclusively on supplies transported from Earth. Lunar regolith is a heterogeneous mineral resource whose composition varies with location, depth, maturity, and geological history.
 
-## 2. Scientific Motivation
+Thermochemical processing may offer pathways for extracting useful materials or generating process heat. However, feasibility cannot be inferred from reaction equations alone. A credible assessment must account for:
 
-Future lunar settlements will require access to materials and energy without depending entirely on continuous transportation from Earth.
+- The mineralogical and elemental composition of the selected regolith feedstock.
+- Reaction pathways, reactant availability, and thermodynamic equilibrium.
+- Energy requirements, heat losses, and thermal management.
+- The lunar vacuum environment and relevant boundary conditions.
+- Product phases, separation requirements, and material recovery.
+- Process constraints, uncertainty, and scale-up considerations.
 
-In-situ resource utilization (ISRU) provides a pathway towards using locally available lunar resources.
+PHI-LUNA is intended to provide a traceable computational environment in which these questions can be examined before committing to physical experimentation.
 
-However, converting lunar regolith into useful materials introduces several engineering challenges:
+## 2. Research question
 
-- Variable mineralogical and chemical composition.
-- Thermochemical reaction feasibility.
-- High-temperature reaction environments.
-- Heat transfer and thermal losses.
-- Product separation and material recovery.
-- Vacuum and reduced-gravity operating conditions.
-- Energy efficiency and industrial scalability.
+**Under what feedstock, thermodynamic, thermal, and process conditions could selected thermochemical pathways applied to lunar-regolith-derived materials produce useful material products and/or process heat, and what are the principal limitations?**
 
-PHI-LUNA investigates these challenges through computational engineering.
+The project does not assume that a particular thermite formulation is suitable for lunar use. Candidate reactions must be selected and evaluated from documented chemistry and defensible feedstock assumptions.
 
-## 3. Research Objectives
+## 3. Objectives
 
-The project is organized around six objectives:
+1. Establish a traceable representation of candidate lunar-regolith compositions from published datasets.
+2. Identify and screen candidate thermochemical reaction pathways.
+3. Evaluate reaction feasibility using thermodynamic calculations and equilibrium analysis.
+4. Estimate heat release or demand and model transient thermal behaviour.
+5. Assess product phases, material recovery constraints, and process-level losses.
+6. Quantify sensitivity to feedstock composition, operating assumptions, and model uncertainty.
+7. Develop a modular digital-twin architecture that can later incorporate experimental measurements.
+8. Investigate physics-informed surrogate models only after the governing physics and baseline simulations are established.
 
-1. Characterize candidate lunar regolith compositions using published mineralogical and chemical datasets.
-2. Evaluate scientifically justified thermochemical reduction pathways using thermodynamic models.
-3. Simulate reaction equilibrium, energy release or consumption, and thermal behaviour.
-4. Investigate material extraction and product recovery.
-5. Develop physics-informed computational surrogates to accelerate expensive simulations.
-6. Establish a digital twin architecture for evaluating lunar resource-processing systems.
+## 4. Scope and research boundaries
 
-**Important:** Thermite chemistry is not assumed to be feasible for every regolith composition. Candidate reaction pathways must be established through thermodynamic and materials analysis.
+### Included
 
-## 4. Computational Architecture
+- Literature-grounded regolith composition and mineralogical data.
+- Thermochemical reaction screening and equilibrium calculations.
+- Mass and energy balances.
+- Heat-transfer and thermal-process modelling.
+- Parametric and uncertainty studies.
+- Reproducible computational experiments.
+- Optional reduced-order and physics-informed surrogate modelling.
+- A documented pathway toward future laboratory validation using appropriate simulants.
 
-The proposed architecture follows a physics-first development strategy.
+### Not assumed
+
+- That lunar regolith has one universal composition.
+- That terrestrial reaction performance transfers directly to lunar conditions.
+- That thermodynamic favourability guarantees useful reaction rates or practical recovery.
+- That vacuum or reduced gravity can be represented by a single correction factor.
+- That simulation results constitute experimental validation.
+- That any proposed process is flight-ready or operationally qualified.
+
+## 5. System architecture
 
 ```text
-LUNAR REGOLITH CHARACTERIZATION
+Published lunar data and literature
               |
               v
-MATERIAL PROPERTY DATABASE
+     Regolith composition model
               |
               v
-THERMODYNAMIC MODELLING
+   Candidate reaction definition
               |
               v
-REACTION EQUILIBRIUM ANALYSIS
+ Thermodynamic / equilibrium engine
               |
               v
-THERMAL / MULTIPHYSICS SIMULATION
+   Mass and energy-balance model
               |
               v
-VIRTUAL EXPERIMENTAL CAMPAIGNS
+     Thermal process simulation
               |
               v
-PHYSICS-INFORMED SURROGATE MODELS
+ Sensitivity and uncertainty analysis
               |
               v
-UNCERTAINTY QUANTIFICATION
+ Digital-twin data and model layer
               |
               v
-LUNAR ISRU DIGITAL TWIN
+ Optional physics-informed surrogates
+              |
+              v
+ Reproducible reports and visualisation
 ```
 
-## 5. Proposed Technology Stack
+The architecture is modular. Each model should expose its assumptions, input data, units, numerical method, and validation status.
 
-| Engineering function | Candidate technologies |
-|---|---|
-| Scientific computing | Python, NumPy, SciPy |
-| Thermochemical modelling | Cantera, NASA CEA |
-| Thermodynamic databases | Published literature, validated databases |
-| Multiphysics simulation | OpenFOAM, COMSOL |
-| Machine learning | PyTorch, scikit-learn |
-| Physics-informed modelling | PINNs, constrained surrogate models |
-| Data management | PostgreSQL, Parquet |
-| Visualization | Matplotlib, ParaView, PyVista |
-| Experiment orchestration | Python |
+## 6. Proposed research modules
 
-Tools will be selected according to model requirements, availability, licensing and computational feasibility.
+| Module | Purpose | Initial output |
+|---|---|---|
+| `regolith` | Represent candidate feedstock compositions and provenance | Versioned composition records |
+| `reactions` | Define and screen candidate reaction pathways | Balanced reaction definitions |
+| `thermodynamics` | Calculate equilibrium and thermochemical quantities | Feasibility and equilibrium reports |
+| `thermal` | Model heat transfer and thermal response | Temperature and energy histories |
+| `process` | Connect reaction, feed, product, and energy balances | Process-level model |
+| `uncertainty` | Evaluate parameter sensitivity and uncertainty | Sensitivity and uncertainty reports |
+| `surrogates` | Explore reduced-order or physics-informed approximations | Benchmarkable surrogate models |
+| `digital_twin` | Organise model state, data, and future sensor inputs | Modular digital-twin interface |
 
-## 6. Research Modules
+These are planned module boundaries, not claims that all modules are implemented.
 
-### Module A — Regolith Characterization
-Composition databases, mineralogical variability, oxide availability and material-property representation.
+## 7. Computational approach
 
-### Module B — Thermochemical Engine
-Reaction pathways, Gibbs free energy, equilibrium composition, enthalpy and temperature-dependent thermodynamic properties.
+The project follows a physics-first sequence:
 
-### Module C — Thermal Systems
-Heat transfer, energy balances, thermal losses and transient temperature evolution.
+1. Define the scientific question and system boundary.
+2. Identify governing equations and thermochemical data sources.
+3. Implement transparent analytical or numerical baselines.
+4. Verify conservation laws, units, and limiting cases.
+5. Compare calculations against published reference data where possible.
+6. Conduct sensitivity and uncertainty analysis.
+7. Introduce surrogate modelling only where it provides a measurable computational or operational benefit.
 
-### Module D — Material Recovery
-Product composition, separation feasibility, recovery efficiency and material purity.
+### Candidate tools
 
-### Module E — Physics-Informed Intelligence
-Reduced-order models, neural surrogates, physics-constrained learning and uncertainty-aware prediction.
+Tools will be selected according to the modelling task and available data. Candidate options include:
 
-### Module F — ISRU Digital Twin
-Integration of physical models, simulated operating conditions, material flows, thermal performance and process-level assessment.
+- **Python:** orchestration, data processing, numerical analysis, testing.
+- **NumPy / SciPy:** numerical computation and optimisation.
+- **Cantera:** chemical kinetics and thermodynamic calculations where the required species and phases are supported.
+- **NASA CEA:** equilibrium calculations where its thermochemical database and assumptions are appropriate.
+- **OpenFOAM or COMSOL:** selected heat-transfer or multiphysics studies, subject to model requirements and licensing.
+- **PyVista / ParaView:** scientific visualisation.
+- **PyTorch:** optional surrogate and physics-informed modelling.
+- **HDF5 / Parquet / CSV:** structured experiment and simulation outputs.
 
-## 7. Development Roadmap
+No tool is mandatory merely because it appears in this list. Suitability must be documented for each use.
 
-- [✅] Establish scientific literature and reference datasets.
-- [✅] Construct a lunar regolith composition database.
-- [✅] Identify candidate thermochemical reaction pathways.
-- [✅] Implement equilibrium and thermodynamic calculations.
-- [✅] Develop initial thermal models.
-- [✅] Conduct virtual experiments.
-- [✅] Establish numerical verification and validation procedures.
-- [✅] Develop computationally efficient surrogate models.
-- [✅] Integrate the process digital twin.
-- [✅] Evaluate experimental validation pathways using appropriate regolith simulants.
+## 8. Initial experiments
 
-## 8. Scientific Integrity
+The first computational studies should be small, interpretable, and reproducible.
 
-PHI-LUNA distinguishes between:
+| ID | Experiment | Main question |
+|---|---|---|
+| LUNA-EXP-001 | Feedstock composition & simulant bias baseline | How do published mare, highlands, and polar compositions differ from terrestrial simulants ($\mathrm{Fe^{3+}/Fe^{2+}}$, glass)? |
+| LUNA-EXP-002 | Reaction balancing and stoichiometric screening | Which aluminothermic and magnesiothermic reduction pathways are chemically well-defined across lunar minerals? |
+| LUNA-EXP-003 | Non-ideal thermodynamic equilibrium baseline | Under what $(T_0, P, \phi_{\mathrm{fuel}})$ conditions are candidate pathways thermodynamically plausible vs. volatilization-quenched? |
+| LUNA-EXP-004 | Beneficiation & $\mathrm{CaO}$ self-fluxing study | What ilmenite ($\mathrm{FeTiO_3}$) enrichment or highlands blending ensures $T_{\mathrm{ad}} > T_{\mathrm{liq,slag}}$? |
+| LUNA-EXP-005 | Vacuum ignition & 1D SHS thermal response | How sensitive are minimum ignition energy $E_{\mathrm{ign}}$ and wave extinction to vacuum radiative–conductive BCs? |
+| LUNA-EXP-006 | Global Sobol sensitivity & uncertainty study | Which epistemic inputs ($E_{a,k}, \mu_s, \Delta H_{\mathrm{vit}}, k_{\mathrm{cond}}$) dominate output variation? |
+| LUNA-EXP-007 | Meso-scale $1/6\,g$ slag–metal separation | When does Stokes buoyancy overcome slag viscosity and Marangoni drift to coalesce $\mathrm{Fe\text{-}Si\text{-}Ti}$ alloy ingots? |
+| LUNA-EXP-008 | Low-RPM centrifugal crucible trade | What minimal rotational assist unlocks $>80\%$ alloy coalescence in viscous aluminosilicate slags? |
+| LUNA-EXP-009 | 3D self-crucible skull & radiative recuperator | How much high-grade process heat can be recuperated to preheat green feed or charge lunar-night TES? |
+| LUNA-EXP-010 | Monte-Carlo GCR/SEP radiation & shielding | How do post-reaction $\mathrm{Fe}$-depleted slags vs. cermet bricks perform under lunar GCR/SEP spectra? |
+| LUNA-EXP-011 | Physics-constrained surrogate benchmark | Can stoichiometric/enthalpy-projected ROMs accelerate 3D reactor evaluations by $10^4\times$ without conservation drift? |
+| LUNA-EXP-012 | Settlement circularity & thermal-battery twin | What is the ISRU Mass Payback Ratio for imported vs. lander-scrap vs. electrolytically-regenerated $\mathrm{Al}$? |
 
-- Literature-derived physical properties.
-- Numerically calculated results.
-- Model assumptions.
-- Simulated experimental observations.
-- Independently validated experimental results.
+Each experiment should have a configuration file, source-data record, executable procedure, and results summary.
 
-Simulation outputs will not be presented as physical experimental measurements.
+## 9. Repository structure
 
-Thermodynamic feasibility will not be confused with practical process feasibility.
+```text
+PHI-LUNA/
+├── README.md
+├── CITATION.cff
+├── codemeta.json
+├── .zenodo.json
+├── LICENSE-STATUS.md
+├── CONTRIBUTING.md
+├── CODE_OF_CONDUCT.md
+├── SECURITY.md
+├── .gitignore
+├── .editorconfig
+├── requirements.txt
+├── docs/
+│   ├── state-of-the-art-and-gap-analysis.md
+│   ├── multiphysics-simulation-architecture.md
+│   ├── phd-research-program-and-proposal.md
+│   ├── research-objectives.md
+│   ├── scientific-foundations.md
+│   ├── system-architecture.md
+│   ├── data-governance.md
+│   ├── verification-and-validation.md
+│   └── roadmap.md
+├── data/
+│   └── README.md
+├── simulations/
+│   └── README.md
+├── src/
+│   └── README.md
+├── experiments/
+│   └── README.md
+├── models/
+│   └── README.md
+├── results/
+│   └── README.md
+└── tests/
+    └── README.md
+```
 
-Every model should have documented assumptions, input parameters, limitations and verification procedures.
+## 10. Reproducibility and scientific integrity
 
-## 9. Expected Research Contributions
+Every reported result should be traceable to:
 
-Potential contributions include:
+- A clearly identified model version and experiment ID.
+- Input data and its source, version, licence, and retrieval date.
+- Explicit assumptions, units, and boundary conditions.
+- Solver settings, numerical tolerances, and software versions.
+- Verification checks and comparison data, where available.
+- A distinction between computed outputs, literature values, estimates, and experimental observations.
 
-- A computational framework for evaluating lunar regolith thermochemical pathways.
-- A parametric assessment of thermal energy and material extraction potential.
-- An uncertainty-aware ISRU process model.
-- Physics-informed surrogate models for accelerated thermochemical analysis.
-- A reusable simulation architecture for lunar resource-processing research.
+Do not publish fabricated, unverified, or selectively presented performance metrics. Negative and inconclusive results are valid research outcomes.
 
-These are research objectives, not claims of completed results.
+## 11. Verification and validation strategy
 
-## 10. Research Philosophy
+Verification asks whether the equations are implemented and solved correctly. Validation asks whether the model represents the physical system adequately for its intended use.
 
-We believe that sustainable extraterrestrial infrastructure begins with understanding the physics of the resources available.
+Planned checks include:
 
-PHI-LUNA follows a simulation-first approach: establish the governing science, construct the computational environment, investigate operating conditions, validate numerical predictions and progressively advance towards experimental implementation.
+- Dimensional consistency and unit tests.
+- Elemental and mass conservation.
+- Energy-balance closure.
+- Reaction stoichiometry checks.
+- Limiting-case and sensitivity checks.
+- Comparison with published thermochemical reference data.
+- Independent review of assumptions and data provenance.
+- Future comparison with suitable laboratory measurements, if the project reaches that stage.
 
-**Physics first. Simulation next. Intelligent engineering thereafter.**
+A simulation matching another simulation is not, by itself, physical validation.
+
+## 12. Roadmap
+
+### Phase 1 — Scientific definition
+- Review lunar-regolith datasets and thermochemical ISRU literature.
+- Define candidate feedstocks and a defensible system boundary.
+- Document assumptions, reaction candidates, and data provenance.
+
+### Phase 2 — Physics-based baseline
+- Implement composition and reaction data structures.
+- Build thermodynamic and equilibrium calculations.
+- Establish mass and energy balances.
+- Add unit tests and verification cases.
+
+### Phase 3 — Thermal and process modelling
+- Implement heat-transfer models.
+- Evaluate relevant environmental boundary conditions.
+- Examine product phases, separation, and process-level constraints.
+
+### Phase 4 — Uncertainty and reduced-order modelling
+- Perform sensitivity and uncertainty studies.
+- Identify computational bottlenecks.
+- Benchmark any surrogate against the physics-based baseline.
+
+### Phase 5 — Experimental pathway
+- Define candidate simulant requirements.
+- Identify measurable quantities and instrumentation needs.
+- Design a safe, appropriately reviewed laboratory validation plan.
+
+## 13. Contributing
+
+Contributions are welcome in literature review, thermochemical data curation, numerical modelling, software testing, visualisation, and reproducibility.
+
+Before submitting a contribution:
+
+1. Explain the scientific or engineering purpose.
+2. State assumptions and data sources.
+3. Include units and tests.
+4. Distinguish proposed functionality from validated functionality.
+5. Avoid uploading restricted, confidential, or third-party data without permission.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## 14. About PHI Lab
+
+**PHI Lab — Physics Hybrid Integrity Lab** is an engineering research organisation working at the intersection of physics-based modelling, intelligent systems, simulation, and deployment-oriented engineering.
+
+The lab's research approach emphasises component- and problem-specific architectures, validation on appropriate engineering testbeds, and transparent evidence of technical readiness.
+
+- Website / research profile: https://smbello.vercel.app
+- GitHub: https://github.com/Sm-bello
+
+## 15. Citation & Academic Indexing
+
+If you reference the **PHI-LUNA** research framework, thermochemical screening architecture, or gap taxonomy in academic publications, please cite [`CITATION.cff`](CITATION.cff):
+
+```bibtex
+@software{sani2026philuna,
+  author       = {Sani, Mohammed Bello},
+  title        = {{PHI-LUNA: Physics-Based Digital Twin for Lunar Regolith Thermochemical and Metallothermic Processing}},
+  year         = {2026},
+  publisher    = {Physics Hybrid Integrity Lab (PHI Lab)},
+  version      = {0.1.0},
+  url          = {https://github.com/Sm-bello/PHI-LUNA}
+}
+```
+
+**Indexing & Research Keywords:** Lunar ISRU, In-Situ Resource Utilization, Lunar Regolith Thermite, Aluminothermic Reduction, Magnesiothermic Reduction, Geothermite, Self-Propagating High-Temperature Synthesis (SHS), Ilmenite ($\mathrm{FeTiO_3}$), Anorthite, Mare vs. Highlands Regolith, CALPHAD Gibbs Free Energy Minimization, Vacuum Radiative-Conductive Heat Transfer, Reduced-Gravity ($1/6\,g$) Slag-Metal Separation, Marangoni Thermocapillary Flow, Lunar Night Thermal Energy Storage (TES), Physics-Informed Digital Twin.
+
+## 16. Disclaimer
+
+PHI-LUNA is an independent research project. It is not an operational lunar resource-extraction system, and it does not claim demonstrated lunar process performance. All engineering conclusions must be limited to the assumptions, data, and validation evidence documented for the relevant model.
 
 ---
 
-## About PHI Lab
-
-PHI Lab (Physics Hybrid Integrity Lab) is an aerospace and engineering research organization developing intelligent systems at the intersection of physics, artificial intelligence, simulation and real-time deployment.
-
-Website: https://penelope-inc.vercel.app
-
-GitHub: https://github.com/PHI-Lab-Aerospace
-
----
-
-*Research status: Active research and computational architecture development.*
+*Status: Research framework under development. Update this README as modules, datasets, and validation evidence become available.*

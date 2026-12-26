@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+.env
+.env.*
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Build and packaging
+build/
+dist/
+*.egg-info/
+
+# Simulation and generated data
+outputs/
+runs/
+*.log
+*.tmp
+*.h5
+*.hdf5
+*.vtk
+*.vtu
+*.foam
+*.case
+
+# Local configuration
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

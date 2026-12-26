@@ -1,0 +1,47 @@
+{
+  "@context": "https://doi.org/10.5063/schema/codemeta-2.0",
+  "@type": "SoftwareSourceCode",
+  "name": "PHI-LUNA: Physics-Based Digital Twin for Lunar Regolith Thermochemical and Metallothermic Processing",
+  "codeRepository": "https://github.com/Sm-bello/PHI-LUNA",
+  "url": "https://smbello.vercel.app",
+  "version": "0.1.0",
+  "dateCreated": "2026-12-26",
+  "datePublished": "2026-12-26",
+  "programmingLanguage": [
+    "Python"
+  ],
+  "applicationCategory": "Aerospace Engineering, Space Resource Engineering, Computational Materials Science",
+  "description": "Simulation-first multiphysics research framework and digital twin architecture for evaluating lunar regolith thermite (aluminothermic and magnesiothermic SHS / geothermite) reactions for large-scale material extraction, slag-metal separation under 1/6 g, and dispatchable thermal energy generation on the Moon.",
+  "author": [
+    {
+      "@type": "Person",
+      "givenName": "Mohammed Bello",
+      "familyName": "Sani",
+      "affiliation": {
+        "@type": "Organization",
+        "name": "Physics Hybrid Integrity Lab (PHI Lab)",
+        "url": "https://smbello.vercel.app"
+      }
+    }
+  ],
+  "keywords": [
+    "lunar ISRU",
+    "in-situ resource utilization",
+    "lunar regolith",
+    "thermite",
+    "aluminothermic reduction",
+    "magnesiothermic reduction",
+    "geothermite",
+    "self-propagating high-temperature synthesis",
+    "ilmenite",
+    "thermochemical equilibrium",
+    "CALPHAD",
+    "vacuum heat transfer",
+    "reduced gravity",
+    "slag-metal separation",
+    "lunar night thermal energy storage",
+    "multiphysics simulation",
+    "physics-informed digital twin",
+    "aerospace engineering"
+  ]
+}

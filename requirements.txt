@@ -1,0 +1,8 @@
+# Minimal starting environment; pin versions after the first reproducible baseline.
+numpy
+scipy
+pandas
+matplotlib
+pytest
+jupyter
+pyyaml
