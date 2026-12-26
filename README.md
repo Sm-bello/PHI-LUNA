@@ -46,6 +46,7 @@ python experiments/LUNA_EXP_005_thermal_vacuum/run_experiment.py
 
 | Document | Scope & Deliverables |
 |---|---|
+| [`docs/gate3-readiness-review.md`](docs/gate3-readiness-review.md) | Mission 004 independent physics review & Gate 3 authorization (`GATE_3_AUTHORIZED_WITH_CONDITIONS`): evaporation/Alcock audit, Knudsen transition map, composite-pellet conductivity requirement, zero-double-counting coupling contract, and Entry Conditions `C1`–`C5`. |
 | [`docs/gate2-1-physical-model-audit.md`](docs/gate2-1-physical-model-audit.md) | Gate 2.1 physical model audit & closure report: $P_{v,j}$ vs. $P_{\mathrm{tot}}$ evaporation fix, finite volatile-inventory accounting, Schreiner/Hemingway/Stebbins audit, datum-independent energy reconstruction, and updated `LUNA-EXP-005` results (`v0.3.0` tag preserved immutable). |
 | [`docs/gate2-thermal-engine-report.md`](docs/gate2-thermal-engine-report.md) | Gate 2 (`v0.3.0`) technical report: governing PDE, Schreiner (2016) properties, Hertz–Knudsen evaporation, 1D FVM discretization, exact analytical/MMS convergence tables, and `LUNA-EXP-005` results. |
 | [`docs/state-of-the-art-and-gap-analysis.md`](docs/state-of-the-art-and-gap-analysis.md) | Mare vs. highlands oxide/mineralogy audit ($\mathrm{Fe^{2+}}$ vs. terrestrial $\mathrm{Fe_2O_3}$, amorphous agglutinitic glass), thermodynamic Ellingham/enthalpy hierarchy, NASA/ESA/JAXA/ASI (*ORACLE*, MRE, FFC-Cambridge, CaRD) audit, vacuum & $1/6\,g$ physics gaps, and **P1–P10 criticality-ranked PhD gap table**. |
