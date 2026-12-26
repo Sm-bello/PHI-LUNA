@@ -119,9 +119,17 @@ def evaluate_experimental_falsification(
     predicted_upper_95: float,
     measured_value: float,
     measured_uncertainty_95: float,
+    z_critical: float = 1.96,
+    max_abs_error: float | None = None,
+    max_rel_error_pct: float | None = None,
     existing_report: FalsificationReport | None = None,
 ) -> FalsificationReport:
-    """Flag formal model falsification when measurement lies outside combined 95% intervals.
+    """Flag formal model falsification using a strict quadrature 95% z-test (Gate 2.2 fix).
+
+    Replaces the permissive raw interval-overlap rule (which allowed discrepancies up to
+    1.414 * 1.96 = 2.772 sigma to pass silently). Model is falsified whenever:
+        discrepancy_sigma > z_critical   (default 1.96 -> combined 95% quadrature band)
+    or when an optional pre-declared `max_abs_error` / `max_rel_error_pct` bound is exceeded.
 
     Never adjusts parameters silently; records discrepancy and sets model_falsified=True.
     """
@@ -129,35 +137,44 @@ def evaluate_experimental_falsification(
         raise ValueError("predicted_upper_95 must be >= predicted_lower_95.")
     if measured_uncertainty_95 < 0.0:
         raise ValueError("measured_uncertainty_95 must be non-negative.")
+    if z_critical <= 0.0:
+        raise ValueError("z_critical must be positive.")
 
     pred_half = 0.5 * (predicted_upper_95 - predicted_lower_95)
     combined_half_95 = (pred_half**2 + measured_uncertainty_95**2) ** 0.5
     sigma_est = max(combined_half_95 / 1.96, 1.0e-12)
     discrepancy = abs(predicted_mean - measured_value)
     discrepancy_sigma = discrepancy / sigma_est
-
-    # Interval overlap check: [pred_low, pred_high] vs [meas - u95, meas + u95]
-    meas_low = measured_value - measured_uncertainty_95
-    meas_high = measured_value + measured_uncertainty_95
-    intervals_overlap = (predicted_lower_95 <= meas_high) and (meas_low <= predicted_upper_95)
+    rel_err_pct = 100.0 * discrepancy / max(abs(measured_value), 1.0e-12)
 
     flags = list(existing_report.flags) if existing_report else []
     messages = list(existing_report.messages) if existing_report else []
     passed_verif = existing_report.passed_verification_checks if existing_report else True
 
-    model_falsified = not intervals_overlap
+    reasons: list[str] = []
+    if discrepancy_sigma > z_critical:
+        reasons.append(
+            f"quadrature discrepancy {discrepancy_sigma:.2f} sigma > z_critical={z_critical:.2f} "
+            f"(|diff|={discrepancy:.4g} > combined_95={combined_half_95:.4g})"
+        )
+    if max_abs_error is not None and discrepancy > max_abs_error:
+        reasons.append(f"|diff|={discrepancy:.4g} > max_abs_error={max_abs_error:.4g}")
+    if max_rel_error_pct is not None and rel_err_pct > max_rel_error_pct:
+        reasons.append(f"rel_err={rel_err_pct:.2f}% > max_rel_error_pct={max_rel_error_pct:.2f}%")
+
+    model_falsified = bool(reasons)
     if model_falsified:
         if FalsificationFlag.PREDICTION_OUTSIDE_UNCERTAINTY_INTERVAL not in flags:
             flags.append(FalsificationFlag.PREDICTION_OUTSIDE_UNCERTAINTY_INTERVAL)
         messages.append(
             f"MODEL FALSIFIED on observation: measured={measured_value:.4g} +/- {measured_uncertainty_95:.4g} "
-            f"falls outside declared 95% prediction interval [{predicted_lower_95:.4g}, {predicted_upper_95:.4g}] "
-            f"(discrepancy = {discrepancy_sigma:.2f} sigma)."
+            f"vs predicted={predicted_mean:.4g} [{predicted_lower_95:.4g}, {predicted_upper_95:.4g}] "
+            f"({'; '.join(reasons)})."
         )
     else:
         messages.append(
-            f"Observation consistent with declared 95% uncertainty interval "
-            f"(discrepancy = {discrepancy_sigma:.2f} sigma)."
+            f"Observation consistent with combined 95% quadrature band "
+            f"(discrepancy = {discrepancy_sigma:.2f} sigma <= {z_critical:.2f})."
         )
 
     return FalsificationReport(

@@ -6,12 +6,16 @@ analytical solutions, Method of Manufactured Solutions (MMS), and physical limit
 """
 
 from phi_luna.thermal.evaporation import (
+    CoupledFuelInventory,
     DEFAULT_VOLATILE_SPECIES,
     EvaporationModel,
     EvaporationSpecies,
     SpeciesMassBalance,
+    TransportUncertaintyBounds,
+    VaporPressurePiece,
 )
 from phi_luna.thermal.properties import (
+    CompositePelletProperties,
     ConstantThermalProperties,
     NonlinearPolynomialProperties,
     SchreinerRegolithProperties,
@@ -26,7 +30,9 @@ from phi_luna.thermal.solver import (
 
 __all__ = [
     "BoundaryCondition",
+    "CompositePelletProperties",
     "ConstantThermalProperties",
+    "CoupledFuelInventory",
     "DEFAULT_VOLATILE_SPECIES",
     "EvaporationModel",
     "EvaporationSpecies",
@@ -36,5 +42,7 @@ __all__ = [
     "ThermalPropertyModel",
     "ThermalResult",
     "ThermalSolverConfig",
+    "TransportUncertaintyBounds",
+    "VaporPressurePiece",
     "solve_thermal_1d",
 ]

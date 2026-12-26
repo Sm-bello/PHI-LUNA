@@ -90,7 +90,7 @@ def test_formal_falsification_trigger_when_observation_outside_interval() -> Non
     assert FalsificationFlag.PREDICTION_OUTSIDE_UNCERTAINTY_INTERVAL in f_bad.flags
     assert f_bad.discrepancy_sigma is not None and f_bad.discrepancy_sigma > 5.0
 
-    # Consistent observation inside combined 95% interval
+    # Consistent observation inside combined 95% quadrature band
     f_ok = evaluate_experimental_falsification(
         predicted_mean=1695.0,
         predicted_lower_95=1635.0,
@@ -100,3 +100,29 @@ def test_formal_falsification_trigger_when_observation_outside_interval() -> Non
     )
     assert f_ok.model_falsified is False
     assert FalsificationFlag.PREDICTION_OUTSIDE_UNCERTAINTY_INTERVAL not in f_ok.flags
+
+
+def test_quadrature_rule_rejects_old_interval_overlap_false_pass() -> None:
+    """Gate 2.2 fix: pred=10+/-1 vs meas=12+/-1 (2.77 sigma) previously overlapped; must FAIL now."""
+    f_edge = evaluate_experimental_falsification(
+        predicted_mean=10.0,
+        predicted_lower_95=9.0,
+        predicted_upper_95=11.0,
+        measured_value=12.0,
+        measured_uncertainty_95=1.0,
+    )
+    assert f_edge.discrepancy_sigma is not None and f_edge.discrepancy_sigma > 2.7
+    assert f_edge.model_falsified is True
+    assert FalsificationFlag.PREDICTION_OUTSIDE_UNCERTAINTY_INTERVAL in f_edge.flags
+
+    # Pre-declared relative tolerance bound also triggers falsification even inside z<=1.96
+    f_rel = evaluate_experimental_falsification(
+        predicted_mean=0.003026,
+        predicted_lower_95=0.002526,
+        predicted_upper_95=0.003526,
+        measured_value=0.0022,
+        measured_uncertainty_95=0.0010,
+        max_rel_error_pct=20.0,
+    )
+    assert f_rel.model_falsified is True
+    assert any("max_rel_error_pct" in m for m in f_rel.messages)

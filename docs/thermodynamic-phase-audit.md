@@ -140,3 +140,10 @@ Because the solution phases are inactive or single-component in realistic regoli
 2. **Do not invent or adjust `W_ij` values** just to force `molten_slag` to populate.
 3. **Architectural fix path (separate post-audit task before claiming slag modeling):** Either (a) integrate an external validated CALPHAD assessment (`FactSage FToxid` / `Thermo-Calc TCOX` lookup tables or published open `.tdb` assessments via `pycalphad`), OR (b) cleanly separate pure solid minerals from a single internally consistent liquid silicate model with traceable Redlich–Kister / MQM parameters and an incipient slag seed.
 4. **Update `uq.py`:** Never display `model_form_dT = 0.0 K` as "zero model-form uncertainty" when `molten_slag` is empty; emit an explicit warning or assign a literature-grounded minimum structural uncertainty bound.
+
+## 7. Closure Status (Post-Audit Fix)
+
+**Implemented on `main`:** Option 1 executed — the unsupported non-ideal slag claim has been **dropped**:
+- `NistCalphadBackend` now defaults to `include_molten_solutions=False`, `slag_non_ideality_scale=0.0`, `alloy_non_ideality_scale=0.0`, reporting `backend_name = "nist_stoichiometric_condensed"` with honest `model_description` (`"Disabled (... no validated slag model)"`).
+- The 19 unreferenced pairwise constants remain marked `ILLUSTRATIVE_ASSUMPTION` and disabled by default (retained solely for opt-in mathematical Gibbs-Duhem verification).
+- `uq.py` now reports `model_form_status = "NOT_EVALUATED_NO_VALIDATED_SLAG_MODEL"` with an explicit note clarifying that `0.0 K` does **not** mean zero structural uncertainty.

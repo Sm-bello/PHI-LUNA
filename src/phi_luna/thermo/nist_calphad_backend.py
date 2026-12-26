@@ -1,19 +1,21 @@
-"""NIST-JANAF + Subregular Slag/Alloy multi-phase Gibbs minimization backend.
+"""NIST-JANAF + Stoichiometric Condensed multi-phase Gibbs minimization backend.
 
-Implements the four separated phase domains:
-- IdealGasPhase              : volatile metals, suboxides (Mg, Al, Al2O, SiO, Na, Ca, Fe, O2, O, Ar)
-- StoichiometricSolidPhase   : crystalline oxides, lunar silicates, spinels, aluminates, intermetallics
-- SubregularMoltenSlagPhase  : molten SiO2-TiO2-Al2O3-FeO-MgO-CaO-Na2O silicate melt with configurable
-                               ideal vs. Gibbs-Duhem-consistent regular-solution pairwise interactions
-- SubregularMetalAlloyPhase  : molten Fe-Si-Ti-Al-Mg-Na-Ca metallic melt with silicide/intermetallic
-                               liquid mixing interactions
+Gate 2.2 integrity update:
+- By default (`include_molten_solutions=False`, `*_non_ideality_scale=0.0`), the solver runs
+  honestly as `nist_stoichiometric_condensed`:
+    - IdealGasPhase            : volatile metals, suboxides (Mg, Al, Al2O, SiO, Na, Ca, Fe, O2, O, Ar)
+    - StoichiometricSolidPhase : pure crystalline & liquid minerals, oxides, spinels, intermetallics
+  The non-ideal molten silicate slag claim has been DROPPED because the 19 pairwise interaction
+  parameters in `SLAG_PAIR_INTERACTIONS_J_MOL` / `ALLOY_PAIR_INTERACTIONS_J_MOL` have no traceable
+  literature/database provenance (`ILLUSTRATIVE_ASSUMPTION`, disabled by default).
+- An opt-in symmetric regular-solution scaffold (`include_molten_solutions=True`) is retained
+  solely for mathematical Gibbs-Duhem verification tests — NOT for validated slag modeling.
 
 Numerical architecture (fast, deterministic, pure NumPy):
 1. Two-phase vectorized Simplex LP solves the exact stoichiometric condensed + vapor global minimum
    to machine precision (elemental residual ~1e-16, dual TPD <= 0) at any (T, P) in < 2 ms.
-2. When solution phases (gas mixing, molten slag, liquid metal alloy) are enabled, a damped
-   Gibbs-energy refinement step starting from the Simplex global minimum equilibrates multi-phase
-   mixing and non-ideal excess chemical potentials while enforcing strict conservation.
+2. When solution phases are explicitly opted in, a damped Gibbs-energy refinement step starting
+   from the Simplex global minimum updates mixing terms while enforcing strict conservation.
 3. Adiabatic (H, P) equilibrium uses bracketed bisection/secant search with exact two-phase
    coexistence linear interpolation across first-order melting and vacuum vaporization plateaus.
 """
@@ -156,6 +158,8 @@ def _build_interaction_matrix(
     return W
 
 
+# ILLUSTRATIVE_ASSUMPTION ONLY (Gate 2.2 audit): Zero traceable literature/database citations.
+# Disabled by default; retained solely as an opt-in symmetric regular-solution test scaffold.
 SLAG_PAIR_INTERACTIONS_J_MOL: dict[tuple[str, str], float] = {
     ("CaO", "SiO2"): -65_000.0,
     ("MgO", "SiO2"): -42_000.0,
@@ -170,6 +174,8 @@ SLAG_PAIR_INTERACTIONS_J_MOL: dict[tuple[str, str], float] = {
     ("MgO", "TiO2"): -24_000.0,
 }
 
+# ILLUSTRATIVE_ASSUMPTION ONLY (Gate 2.2 audit): Zero traceable literature/database citations.
+# Disabled by default; retained solely as an opt-in symmetric regular-solution test scaffold.
 ALLOY_PAIR_INTERACTIONS_J_MOL: dict[tuple[str, str], float] = {
     ("Fe", "Si"): -78_000.0,
     ("Fe", "Ti"): -42_000.0,
@@ -260,8 +266,11 @@ class SubregularMoltenSlagPhase(MoltenSlagPhaseModel):
     @property
     def model_description(self) -> str:
         if self._scale == 0.0 or not self._records:
-            return "Ideal / Disabled Liquid Oxide Slag Solution"
-        return f"Subregular Non-Ideal Silicate/Titanate Slag Melt (scale={self._scale:.2f})"
+            return "Disabled (stoichiometric condensed oxide/mineral phases active; no validated slag model)"
+        return (
+            f"Unvalidated Illustrative Symmetric Regular-Solution Slag Scaffold "
+            f"(scale={self._scale:.2f}; ILLUSTRATIVE_ASSUMPTION)"
+        )
 
     @property
     def species_names(self) -> list[str]:
@@ -323,8 +332,11 @@ class SubregularMetalAlloyPhase(MetalAlloyPhaseModel):
     @property
     def model_description(self) -> str:
         if self._scale == 0.0 or not self._records:
-            return "Ideal / Disabled Liquid Metallic Alloy Solution"
-        return f"Subregular Liquid Fe-Si-Ti-Al-Mg Alloy Melt (scale={self._scale:.2f})"
+            return "Disabled (stoichiometric condensed metal/intermetallic phases active)"
+        return (
+            f"Unvalidated Illustrative Symmetric Regular-Solution Alloy Scaffold "
+            f"(scale={self._scale:.2f}; ILLUSTRATIVE_ASSUMPTION)"
+        )
 
     @property
     def species_names(self) -> list[str]:
@@ -595,9 +607,9 @@ class NistCalphadBackend(ThermodynamicBackend):
     def __init__(
         self,
         *,
-        slag_non_ideality_scale: float = 1.0,
-        alloy_non_ideality_scale: float = 1.0,
-        include_molten_solutions: bool = True,
+        slag_non_ideality_scale: float = 0.0,
+        alloy_non_ideality_scale: float = 0.0,
+        include_molten_solutions: bool = False,
         species_yaml_path: Path | None = None,
     ) -> None:
         gas_r, solid_r, slag_r, alloy_r, lookup = _load_phase_species(species_yaml_path)
@@ -643,18 +655,19 @@ class NistCalphadBackend(ThermodynamicBackend):
             physical_process_hardware_trl=2,
             human_review_approved=False,
             validated_domain_statement=(
-                "VERIFIED multi-phase Gibbs equilibrium solver (NIST-JANAF + Robie & Hemingway + "
-                "subregular silicate/alloy solutions). Benchmarks reproduce published equilibrium "
-                "adiabatic temperatures; physical lunar hardware remains TRL 2."
+                "VERIFIED stoichiometric condensed-phase (solid + liquid minerals/oxides/"
+                "intermetallics) + ideal-gas Gibbs equilibrium solver (NIST-JANAF + Robie & "
+                "Hemingway + Barin). Non-ideal molten silicate slag mixing is NOT active or "
+                "validated; physical lunar hardware remains TRL 2."
             ),
         )
 
     @property
     def backend_name(self) -> str:
         return (
-            "nist_subregular_calphad"
-            if (self._include_solutions and "Non-Ideal" in self.slag_phase.model_description)
-            else "nist_ideal_condensed"
+            "nist_illustrative_regular_scaffold"
+            if (self._include_solutions and "Illustrative" in self.slag_phase.model_description)
+            else "nist_stoichiometric_condensed"
         )
 
     @property

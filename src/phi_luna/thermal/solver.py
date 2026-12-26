@@ -732,6 +732,9 @@ def solve_thermal_1d(
                 depleted=(rem_j <= 1.0e-15 * max(init_total_m2[j], 1.0e-12)),
                 depletion_time_s=depletion_time_sp[j],
                 boiling_regime_exceeded=boiling_flag_sp[j],
+                vapor_pressure_extrapolated=sp.vapor_pressure_extrapolated(
+                    np.array([t_min_seen, t_max_seen])
+                ),
             )
         else:
             species_balances[sp.name] = SpeciesMassBalance(
@@ -744,6 +747,9 @@ def solve_thermal_1d(
                 depleted=False,
                 depletion_time_s=None,
                 boiling_regime_exceeded=boiling_flag_sp[j],
+                vapor_pressure_extrapolated=sp.vapor_pressure_extrapolated(
+                    np.array([t_min_seen, t_max_seen])
+                ),
             )
 
     if any(boiling_flag_sp):
@@ -752,6 +758,23 @@ def solve_thermal_1d(
             f"({config.evaporation.total_chamber_pressure_Pa:.3g} Pa) for "
             f"{[sp.name for sp, fl in zip(config.evaporation.species, boiling_flag_sp) if fl]}; "
             "continuum boiling/bubbling may supersede stagnant-film diffusion."
+        )
+    if config.evaporation.species and config.evaporation.is_transition_knudsen(t_max_seen):
+        kn_val = config.evaporation.knudsen_number(t_max_seen)
+        messages.append(
+            f"Advisory (EVAP-KN-TRANSITION): Background-gas Knudsen number Kn={kn_val:.3g} "
+            f"at (T={t_max_seen:.1f} K, P_tot={config.evaporation.total_chamber_pressure_Pa:.3g} Pa) "
+            "lies in the transition regime [0.01, 10]; harmonic resistance interpolant is "
+            "approximate and D_ref/delta_c remain illustrative unvalidated bounds."
+        )
+    extrap_sps = [
+        sp.name for sp in config.evaporation.species
+        if sp.vapor_pressure_extrapolated(np.array([t_min_seen, t_max_seen]))
+    ]
+    if extrap_sps:
+        messages.append(
+            f"Advisory (EVAP-VP-EXTRAP): Temperature range [{t_min_seen:.1f}, {t_max_seen:.1f}] K "
+            f"exceeded declared Alcock/Kubaschewski fit bounds for {extrap_sps}."
         )
     if t_min_seen < t_lo_env or t_max_seen > t_hi_env:
         flags.append(FalsificationFlag.OUT_OF_DOMAIN)

@@ -14,7 +14,11 @@ from phi_luna.uq import UQConfig, run_thermochemical_uq
 
 
 def test_backend_abstraction_and_gibbs_duhem_consistency() -> None:
-    non_ideal = NistCalphadBackend(slag_non_ideality_scale=1.0, alloy_non_ideality_scale=1.0)
+    non_ideal = NistCalphadBackend(
+        slag_non_ideality_scale=1.0,
+        alloy_non_ideality_scale=1.0,
+        include_molten_solutions=True,
+    )
     ideal = NistCalphadBackend(
         slag_non_ideality_scale=0.0,
         alloy_non_ideality_scale=0.0,

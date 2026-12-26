@@ -12,8 +12,12 @@ Units: SI throughout (K, kg/m^3, J/(kg*K), W/(m*K)).
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+import math
+from typing import Literal
 import numpy as np
 from pydantic import BaseModel, Field
+
+_K_BOLTZMANN_J_K = 1.380649e-23
 
 
 class ThermalPropertyModel(ABC):
@@ -198,3 +202,160 @@ class NonlinearPolynomialProperties(BaseModel, ThermalPropertyModel):
     def radiative_conductivity_W_m_K(self, T: np.ndarray) -> np.ndarray:
         t_pos = np.maximum(np.asarray(T, dtype=float), 0.0)
         return self.k_rad_W_m_K4 * (t_pos**3)
+
+
+# Reference room-temperature metallic filler & gas properties (documented engineering constants;
+# NOT fitted parameters).
+_FUEL_REF_PROPS: dict[str, dict[str, float]] = {
+    "Mg": {"rho_kg_m3": 1738.0, "k_W_m_K": 156.0, "cp_J_kg_K": 1023.0},
+    "Al": {"rho_kg_m3": 2700.0, "k_W_m_K": 237.0, "cp_J_kg_K": 897.0},
+}
+
+_GAS_REF_PROPS: dict[str, dict[str, float]] = {
+    # Argon: k_Ar(T) = 0.0177 * (T / 300)^0.81 W/(m*K), d_Ar = 3.4e-10 m, beta = 1.65 (monatomic jump)
+    "Ar": {"k_ref_W_m_K": 0.0177, "T_ref_K": 300.0, "exp_T": 0.81, "d_mol_m": 3.4e-10, "beta_jump": 1.65},
+    # Air/N2 background (for rough-vacuum residual-air screening): k_air(300 K) ~ 0.0262 W/(m*K)
+    "air": {"k_ref_W_m_K": 0.0262, "T_ref_K": 300.0, "exp_T": 0.81, "d_mol_m": 3.7e-10, "beta_jump": 1.95},
+}
+
+
+class CompositePelletProperties(BaseModel, ThermalPropertyModel):
+    """Condition C1 composite porous pellet thermal property model.
+
+    Combines four physically separate mechanisms without altering loose vacuum
+    `SchreinerRegolithProperties`:
+      1. Solid skeleton mixture: Maxwell-Eucken dispersion of metallic fuel filler (`Mg`/`Al`)
+         inside continuous silicate regolith matrix (`k_reg_solid_W_m_K`):
+             k_solid = k_reg * [k_f + 2*k_reg + 2*phi_m*(k_f - k_reg)]
+                             / [k_f + 2*k_reg - phi_m*(k_f - k_reg)]
+      2. Interstitial gas conduction with Knudsen/Smoluchowski temperature-jump scaling:
+             lambda(T, P_tot) = k_B * T / (sqrt(2) * pi * d_mol^2 * P_tot)
+             Kn_p             = lambda / d_pore
+             k_gas_eff(T, P)  = k_gas_0(T) / (1 + 2 * beta_jump * Kn_p)
+         Smoothly gives `k_gas_eff -> 0` as `P_tot -> 0` and `k_gas_0(T)` at continuum pressure.
+      3. Packed porous bed conduction: Maxwell-Eucken with interstitial gas as continuous phase
+         and the solid skeleton as dispersed phase (plus the loose solid-contact baseline
+         `k_contact_W_m_K`, recovering Schreiner loose-bed conduction in hard vacuum).
+         In the zero-porosity limit (`porosity -> 0`), returns `k_solid` directly.
+      4. Pore-scale radiative conductivity: `k_rad(T) = b_rad_W_m_K4 * T^3` (strictly distinct
+         from external surface vacuum radiation boundary emissivity).
+
+    Note: Model represents a *green/unreacted* composite pellet mixture (no kinetic fitting).
+    """
+
+    fuel_species: Literal["Mg", "Al"] = "Mg"
+    fuel_wt_pct: float = Field(default=20.0, ge=0.0, le=100.0)
+    porosity: float = Field(default=0.35, ge=0.0, lt=1.0)
+    total_pressure_Pa: float = Field(default=101_325.0, ge=0.0)
+    gas_species: Literal["Ar", "air"] = "Ar"
+    pore_diameter_m: float = Field(default=20.0e-6, gt=0.0)
+    regolith_solid_density_kg_m3: float = Field(default=3000.0, gt=500.0, le=5000.0)
+    regolith_solid_k_W_m_K: float = Field(default=1.5, gt=0.0)
+    k_contact_W_m_K: float = Field(default=1.561e-3, ge=0.0)
+    b_rad_W_m_K4: float = Field(default=5.426e-11, ge=0.0)
+    emissivity: float = Field(default=0.90, ge=0.0, le=1.0)
+    include_pore_radiation: bool = True
+    # Optional explicit overrides for UQ / sensitivity studies
+    fuel_solid_k_override_W_m_K: float | None = Field(default=None, gt=0.0)
+    fuel_cp_override_J_kg_K: float | None = Field(default=None, gt=0.0)
+
+    @property
+    def model_name(self) -> str:
+        return f"Composite_Pellet_{self.fuel_species}_{self.gas_species}_Smoluchowski_ME"
+
+    @property
+    def valid_temp_range_K(self) -> tuple[float, float]:
+        return (150.0, 2000.0)
+
+    @property
+    def fuel_volume_fraction_in_solid(self) -> float:
+        """Volume fraction phi_m of metallic filler within the dense solid skeleton."""
+        w_f = self.fuel_wt_pct / 100.0
+        w_r = 1.0 - w_f
+        rho_f = _FUEL_REF_PROPS[self.fuel_species]["rho_kg_m3"]
+        rho_r = self.regolith_solid_density_kg_m3
+        v_f = w_f / rho_f
+        v_r = w_r / rho_r
+        return v_f / max(v_f + v_r, 1.0e-30)
+
+    @property
+    def solid_skeleton_k_W_m_K(self) -> float:
+        """Maxwell-Eucken effective conductivity of the dense regolith + metal solid skeleton."""
+        k_r = self.regolith_solid_k_W_m_K
+        k_f = (
+            self.fuel_solid_k_override_W_m_K
+            if self.fuel_solid_k_override_W_m_K is not None
+            else _FUEL_REF_PROPS[self.fuel_species]["k_W_m_K"]
+        )
+        phi = self.fuel_volume_fraction_in_solid
+        if phi <= 0.0:
+            return k_r
+        if phi >= 1.0:
+            return k_f
+        return k_r * (k_f + 2.0 * k_r + 2.0 * phi * (k_f - k_r)) / (
+            k_f + 2.0 * k_r - phi * (k_f - k_r)
+        )
+
+    @property
+    def bulk_density_value_kg_m3(self) -> float:
+        w_f = self.fuel_wt_pct / 100.0
+        w_r = 1.0 - w_f
+        rho_f = _FUEL_REF_PROPS[self.fuel_species]["rho_kg_m3"]
+        rho_r = self.regolith_solid_density_kg_m3
+        rho_solid = 1.0 / max((w_f / rho_f) + (w_r / rho_r), 1.0e-30)
+        return (1.0 - self.porosity) * rho_solid
+
+    def pore_knudsen_number(self, T: np.ndarray | float) -> np.ndarray:
+        """Pore-scale Knudsen number Kn_p = lambda(T, P_tot) / d_pore."""
+        t_arr = np.maximum(np.asarray(T, dtype=float), 50.0)
+        if self.total_pressure_Pa <= 0.0:
+            return np.full_like(t_arr, np.inf, dtype=float)
+        d_mol = _GAS_REF_PROPS[self.gas_species]["d_mol_m"]
+        lam = (_K_BOLTZMANN_J_K * t_arr) / (
+            math.sqrt(2.0) * math.pi * (d_mol**2) * self.total_pressure_Pa
+        )
+        return lam / self.pore_diameter_m
+
+    def interstitial_gas_conductivity_W_m_K(self, T: np.ndarray | float) -> np.ndarray:
+        """Smoluchowski Knudsen-jump effective interstitial gas conductivity k_gas,eff(T, P_tot)."""
+        t_arr = np.maximum(np.asarray(T, dtype=float), 50.0)
+        if self.total_pressure_Pa <= 0.0 or self.porosity <= 0.0:
+            return np.zeros_like(t_arr, dtype=float)
+        gp = _GAS_REF_PROPS[self.gas_species]
+        k_g0 = gp["k_ref_W_m_K"] * (t_arr / gp["T_ref_K"]) ** gp["exp_T"]
+        kn_p = self.pore_knudsen_number(t_arr)
+        return k_g0 / (1.0 + 2.0 * gp["beta_jump"] * kn_p)
+
+    def density_kg_m3(self, T: np.ndarray) -> np.ndarray:
+        return np.full_like(np.asarray(T, dtype=float), self.bulk_density_value_kg_m3, dtype=float)
+
+    def specific_heat_J_kg_K(self, T: np.ndarray) -> np.ndarray:
+        t_arr = np.asarray(T, dtype=float)
+        w_f = self.fuel_wt_pct / 100.0
+        cp_reg = SchreinerRegolithProperties().specific_heat_J_kg_K(t_arr)
+        cp_f = (
+            self.fuel_cp_override_J_kg_K
+            if self.fuel_cp_override_J_kg_K is not None
+            else _FUEL_REF_PROPS[self.fuel_species]["cp_J_kg_K"]
+        )
+        return (1.0 - w_f) * cp_reg + w_f * cp_f
+
+    def conductive_conductivity_W_m_K(self, T: np.ndarray) -> np.ndarray:
+        t_arr = np.asarray(T, dtype=float)
+        k_s = self.solid_skeleton_k_W_m_K
+        if self.porosity <= 0.0:
+            return np.full_like(t_arr, k_s, dtype=float)
+        phi_s = 1.0 - self.porosity
+        k_g = self.interstitial_gas_conductivity_W_m_K(t_arr)
+        # Maxwell-Eucken with interstitial gas as continuous phase and solid skeleton dispersed;
+        # reduces cleanly to 0 in hard vacuum (leaving k_contact_W_m_K) and to k_s as eps -> 0.
+        denom = k_s + 2.0 * k_g - phi_s * (k_s - k_g)
+        num = k_s + 2.0 * k_g + 2.0 * phi_s * (k_s - k_g)
+        k_bed_gas = np.where(k_g > 0.0, k_g * (num / np.maximum(denom, 1.0e-30)), 0.0)
+        return self.k_contact_W_m_K + k_bed_gas
+
+    def radiative_conductivity_W_m_K(self, T: np.ndarray) -> np.ndarray:
+        t_arr = np.asarray(T, dtype=float)
+        if not self.include_pore_radiation or self.porosity <= 0.0:
+            return np.zeros_like(t_arr, dtype=float)
+        return self.b_rad_W_m_K4 * (np.maximum(t_arr, 0.0) ** 3)

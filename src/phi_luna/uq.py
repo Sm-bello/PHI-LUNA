@@ -61,6 +61,8 @@ class QuantityUncertaintySummary(BaseModel):
     parameter_uncertainty_std: float
     calibration_uncertainty_std: float
     model_form_discrepancy_abs: float
+    model_form_status: str = "EVALUATED"
+    model_form_note: str = ""
     combined_lower_95: float
     combined_upper_95: float
 
@@ -105,24 +107,23 @@ def run_thermochemical_uq(
     cfg = uq_config or UQConfig()
     e_cfg = energy_config or EnergyAccountingConfig()
 
-    non_ideal_backend = NistCalphadBackend(
-        slag_non_ideality_scale=1.0, alloy_non_ideality_scale=1.0, include_molten_solutions=True
-    )
-    ideal_condensed_backend = NistCalphadBackend(
+    # Gate 2.2 integrity update: non-ideal molten slag claim dropped (no validated CALPHAD slag DB).
+    # Use the honest stoichiometric condensed-phase + ideal-gas backend; never silently report
+    # model_form_discrepancy_abs=0.0 K as "zero structural uncertainty".
+    primary_backend = NistCalphadBackend(
         slag_non_ideality_scale=0.0, alloy_non_ideality_scale=0.0, include_molten_solutions=False
     )
 
-    # Nominal evaluation and structural model-form discrepancy (Non-Ideal Slag vs Pure Condensed)
-    res_nom = non_ideal_backend.solve_equilibrium(request)
-    eng_nom = compute_three_tier_energy(non_ideal_backend, request, res_nom, e_cfg)
+    res_nom = primary_backend.solve_equilibrium(request)
+    eng_nom = compute_three_tier_energy(primary_backend, request, res_nom, e_cfg)
 
-    res_ideal = ideal_condensed_backend.solve_equilibrium(request)
-    eng_ideal = compute_three_tier_energy(ideal_condensed_backend, request, res_ideal, e_cfg)
-
-    model_form_dT = abs(res_nom.equilibrium_temperature_K - res_ideal.equilibrium_temperature_K)
-    model_form_dE = abs(
-        eng_nom.recoverable_useful_energy_Wh_per_kg_batch
-        - eng_ideal.recoverable_useful_energy_Wh_per_kg_batch
+    model_form_dT = 0.0
+    model_form_dE = 0.0
+    mf_status = "NOT_EVALUATED_NO_VALIDATED_SLAG_MODEL"
+    mf_note = (
+        "Non-ideal molten silicate slag mixing is disabled (Gate 2.2 dropped unreferenced "
+        "interaction parameters). A value of 0.0 here means model-form discrepancy was NOT "
+        "evaluated — it does NOT mean zero structural uncertainty."
     )
 
     # 5 Uncertain Inputs for Saltelli-Jansen Global Sensitivity Analysis:
@@ -198,8 +199,8 @@ def run_thermochemical_uq(
                 "enthalpy_perturbation_J_per_kg": dh_i,
             }
         )
-        r_i = non_ideal_backend.solve_equilibrium(req_i)
-        e_i = compute_three_tier_energy(non_ideal_backend, req_i, r_i, e_cfg)
+        r_i = primary_backend.solve_equilibrium(req_i)
+        e_i = compute_three_tier_energy(primary_backend, req_i, r_i, e_cfg)
         return r_i.equilibrium_temperature_K, e_i.recoverable_useful_energy_Wh_per_kg_batch
 
     yA_T = np.zeros(N, dtype=float)
@@ -260,6 +261,8 @@ def run_thermochemical_uq(
             parameter_uncertainty_std=param_std_T,
             calibration_uncertainty_std=cal_std_T,
             model_form_discrepancy_abs=model_form_dT,
+            model_form_status=mf_status,
+            model_form_note=mf_note,
             combined_lower_95=max(200.0, mean_T - half_95_T),
             combined_upper_95=mean_T + half_95_T,
         ),
@@ -270,6 +273,8 @@ def run_thermochemical_uq(
             parameter_uncertainty_std=param_std_E,
             calibration_uncertainty_std=cal_std_E,
             model_form_discrepancy_abs=model_form_dE,
+            model_form_status=mf_status,
+            model_form_note=mf_note,
             combined_lower_95=max(0.0, mean_E - half_95_E),
             combined_upper_95=mean_E + half_95_E,
         ),
