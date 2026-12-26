@@ -1,0 +1,22 @@
+benchmark_id: "BM_THERMO_001_FE2O3_AL_JANAF"
+category: "thermodynamics"
+title: "Stoichiometric Fe2O3 + 2Al Standard Reaction Enthalpy Release (NIST-JANAF Reference)"
+gate_target: 1
+split_role: "REFERENCE_VERIFICATION"
+source_citation: "Chase, M. W. Jr. (1998). NIST-JANAF Thermochemical Tables, 4th Ed., J. Phys. Chem. Ref. Data Monogr. 9 (Delta_f H298: Fe2O3 = -824.2 kJ/mol, Al2O3 = -1675.7 kJ/mol)."
+doi: "https://janaf.nist.gov/"
+input_spec:
+  custom_reactant_masses_kg:
+    Fe2O3: 0.747438
+    Al: 0.252562
+  reducer: "Al"
+  fuel_wt_pct: 25.2562
+  initial_temperature_K: 298.15
+  pressure_Pa: 100000.0
+reference_output:
+  metric: "theoretical_reaction_energy_MJ_per_kg_batch"
+  unit: "MJ/kg_batch"
+  value: 3.9855
+  uncertainty_or_tolerance_95: 0.025
+reproduction_command: "phi-luna audit-benchmarks"
+notes: "Exact stoichiometric iron(III) aluminothermite verification (-851.5 kJ / 0.21365 kg = 3.9855 MJ/kg)."

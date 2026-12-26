@@ -1,0 +1,155 @@
+# Provenance-documented lunar regolith and terrestrial simulant oxide compositions (wt%).
+# Every entry separates lunar native Fe2+ from terrestrial simulant Fe3+ bias and documents glass fraction.
+schema_version: "1.0.0"
+compositions:
+  JSC_1A_SHAFIROVICH_2011:
+    name: "JSC-1A Lunar Mare Simulant (Shafirovich Group Thermodynamic Model Basis)"
+    terrain_type: "simulant_mare_low_ti"
+    is_simulant: true
+    source_citation: "White, C., Alvarez, F., & Shafirovich, E. (2011), J. Thermophys. Heat Transf. 25(4), 620-625; Delgado & Shafirovich (2013), Combust. Flame 160(9), 1876-1882."
+    doi: "10.2514/1.T3783"
+    glass_mass_fraction: 0.49
+    vitrification_enthalpy_J_per_kg_glass: 220000.0
+    notes: "Shafirovich group thermodynamic equilibrium model input where total iron is grouped as Fe2O3 (12.4 wt%) alongside major oxides; minor P2O5/MnO/K2O omitted (~1.9 wt%) and normalized by solver while retaining raw values."
+    oxides_wt_pct:
+      SiO2: 45.70
+      TiO2: 1.90
+      Al2O3: 16.20
+      Fe2O3: 12.40
+      FeO: 0.00
+      MgO: 8.70
+      CaO: 10.00
+      Na2O: 3.20
+
+  JSC_1A_RAY_2010:
+    name: "JSC-1A Lunar Mare Simulant (FeO/Fe2O3 Speciated Assay)"
+    terrain_type: "simulant_mare_low_ti"
+    is_simulant: true
+    source_citation: "Ray, C. S., Reis, S. T., Sen, S., & O'Dell, J. S. (2010), J. Non-Cryst. Solids 356(44-49), 2369-2374."
+    doi: "10.1016/j.jnoncrysol.2010.04.049"
+    glass_mass_fraction: 0.493
+    vitrification_enthalpy_J_per_kg_glass: 220000.0
+    notes: "Speciated wet-chemical/Mossbauer iron assay showing terrestrial Fe3+ fraction (~29% of Fe atoms) absent in authentic lunar mare soils."
+    oxides_wt_pct:
+      SiO2: 47.10
+      TiO2: 1.87
+      Al2O3: 17.10
+      Fe2O3: 3.41
+      FeO: 7.57
+      MgO: 6.90
+      CaO: 10.30
+      Na2O: 3.30
+
+  APOLLO_11_10084_HIGH_TI_MARE:
+    name: "Apollo 11 Soil 10084 (High-Ti Lunar Mare Regolith)"
+    terrain_type: "lunar_mare_high_ti"
+    is_simulant: false
+    source_citation: "Heiken, G. H., Vaniman, D. T., & French, B. M. (1991), Lunar Sourcebook, Cambridge Univ. Press, Table 7.15; Schreiner et al. (2016), Adv. Space Res. 57(5), 1209-1222."
+    doi: "10.1016/j.asr.2015.12.035"
+    glass_mass_fraction: 0.52
+    vitrification_enthalpy_J_per_kg_glass: 240000.0
+    notes: "Authentic mature lunar high-Ti mare soil; essentially zero Fe3+ (all oxidized iron is divalent Fe2+ plus trace np-Fe0)."
+    oxides_wt_pct:
+      SiO2: 42.20
+      TiO2: 7.80
+      Al2O3: 13.60
+      Fe2O3: 0.00
+      FeO: 15.30
+      MgO: 7.80
+      CaO: 11.90
+      Na2O: 0.47
+
+  APOLLO_12_12070_LOW_TI_MARE:
+    name: "Apollo 12 Soil 12070 (Low-Ti Lunar Mare Regolith)"
+    terrain_type: "lunar_mare_low_ti"
+    is_simulant: false
+    source_citation: "Heiken, G. H., Vaniman, D. T., & French, B. M. (1991), Lunar Sourcebook, Cambridge Univ. Press."
+    doi: "10.1016/j.asr.2015.12.035"
+    glass_mass_fraction: 0.45
+    vitrification_enthalpy_J_per_kg_glass: 220000.0
+    notes: "Authentic low-Ti mare regolith rich in divalent FeO (16.5 wt%) and pyroxene/olivine."
+    oxides_wt_pct:
+      SiO2: 45.90
+      TiO2: 2.80
+      Al2O3: 12.50
+      Fe2O3: 0.00
+      FeO: 16.50
+      MgO: 10.00
+      CaO: 10.40
+      Na2O: 0.48
+
+  APOLLO_16_62231_HIGHLANDS:
+    name: "Apollo 16 Soil 62231 (Feldspathic Lunar Highlands / Polar Analog)"
+    terrain_type: "lunar_highlands_anorthositic"
+    is_simulant: false
+    source_citation: "Heiken, G. H., Vaniman, D. T., & French, B. M. (1991), Lunar Sourcebook, Cambridge Univ. Press; Papike et al. (1998)."
+    doi: "10.1016/j.asr.2015.12.035"
+    glass_mass_fraction: 0.48
+    vitrification_enthalpy_J_per_kg_glass: 210000.0
+    notes: "Anorthite-dominated highlands regolith (~43.5 wt% inert Al2O3 + CaO ballast, low FeO = 5.5 wt%), representative of Artemis South Polar highlands matrix."
+    oxides_wt_pct:
+      SiO2: 45.00
+      TiO2: 0.56
+      Al2O3: 27.30
+      Fe2O3: 0.00
+      FeO: 5.50
+      MgO: 5.70
+      CaO: 15.70
+      Na2O: 0.46
+
+  MARE_ILMENITE_ENRICHED_60:
+    name: "Beneficiated Mare Ilmenite Concentrate (60 wt% FeTiO3 + 40 wt% Apollo 11 Matrix)"
+    terrain_type: "beneficiated_ilmenite_concentrate"
+    is_simulant: false
+    source_citation: "Derived normative beneficiation benchmark from Apollo 11 10084 + stoichiometric lunar ilmenite (FeTiO3)."
+    doi: "10.1016/j.asr.2015.12.035"
+    glass_mass_fraction: 0.21
+    vitrification_enthalpy_J_per_kg_glass: 240000.0
+    notes: "Represents electrostatic/magnetic beneficiation feed for high-yield Fe-Ti-Si metallothermic assessment."
+    oxides_wt_pct:
+      SiO2: 16.88
+      TiO2: 34.71
+      Al2O3: 5.44
+      Fe2O3: 0.00
+      FeO: 34.53
+      MgO: 3.12
+      CaO: 4.76
+      Na2O: 0.19
+
+  LMS_1_EXOLITH_MARE:
+    name: "Exolith Lab LMS-1 High-Fidelity Lunar Mare Simulant"
+    terrain_type: "simulant_mare"
+    is_simulant: true
+    source_citation: "Exolith Lab (CLASS / UCF) LMS-1 Technical Datasheet (XRF bulk oxide specification)."
+    doi: "https://exolithsimulants.com"
+    glass_mass_fraction: 0.32
+    vitrification_enthalpy_J_per_kg_glass: 210000.0
+    notes: "Mineralogically matched terrestrial mare simulant (basaltic glass + pyroxene + olivine + ilmenite); contains minor terrestrial Fe3+ oxidation."
+    oxides_wt_pct:
+      SiO2: 46.90
+      TiO2: 3.60
+      Al2O3: 12.40
+      Fe2O3: 1.80
+      FeO: 7.00
+      MgO: 16.80
+      CaO: 7.00
+      Na2O: 1.70
+
+  LHS_1_EXOLITH_HIGHLANDS:
+    name: "Exolith Lab LHS-1 High-Fidelity Lunar Highlands Simulant"
+    terrain_type: "simulant_highlands"
+    is_simulant: true
+    source_citation: "Exolith Lab (CLASS / UCF) LHS-1 Technical Datasheet (XRF bulk oxide specification)."
+    doi: "https://exolithsimulants.com"
+    glass_mass_fraction: 0.25
+    vitrification_enthalpy_J_per_kg_glass: 200000.0
+    notes: "Anorthosite-rich highlands simulant (74.4 wt% anorthosite + 24.7 wt% glass-rich basalt + minor olivine/pyroxene/ilmenite)."
+    oxides_wt_pct:
+      SiO2: 51.20
+      TiO2: 0.60
+      Al2O3: 26.60
+      Fe2O3: 0.70
+      FeO: 2.10
+      MgO: 1.60
+      CaO: 12.80
+      Na2O: 2.90

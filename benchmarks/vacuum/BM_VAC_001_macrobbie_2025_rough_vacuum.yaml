@@ -1,0 +1,20 @@
+benchmark_id: "BM_VAC_001_MACROBBIE_2025_ROUGH_VACUUM"
+category: "vacuum"
+title: "Micro-Mg + Milled Lunar Regolith Simulant Rough-Vacuum (<200 Pa) Burn & Calorimetry"
+gate_target: 4
+split_role: "BLIND_HOLD_OUT"
+source_citation: "MacRobbie, C. J., Wang, A., Hickey, J.-P., & Wen, J. Z. (2025). In-situ thermite combustion of micro magnesium fuel and lunar regolith simulant nanoparticles. Fuel, 382, 133722."
+doi: "10.1016/j.fuel.2024.133722"
+input_spec:
+  feedstock_id: "LMS_1_EXOLITH_MARE"
+  reducer: "Mg"
+  fuel_wt_pct: 20.0
+  initial_temperature_K: 298.15
+  pressure_Pa: 150.0
+reference_output:
+  metric: "measured_reaction_heat_MJ_per_kg_batch"
+  unit: "MJ/kg_batch"
+  value: 0.40
+  uncertainty_or_tolerance_95: 0.12
+reproduction_command: "phi-luna audit-benchmarks"
+notes: "LOCKED BLIND HOLD-OUT FOR GATE 4. Demonstrates partial conversion / volatile losses (~400 J/g = 0.40 MJ/kg measured vs ~1.4 MJ/kg theoretical equilibrium release); must NOT be used for parameter fitting in Gates 1-3."

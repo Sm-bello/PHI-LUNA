@@ -1,7 +1,7 @@
 # Licence Status
 
-No open-source licence has been selected for this repository yet.
+Licensing has been finalized for PHI-LUNA:
 
-Until a licence is added, do not assume that the code or documentation may be reused, modified, redistributed, or incorporated into another project. Repository visibility does not itself grant an open-source licence.
-
-The maintainers should select and add an appropriate licence before inviting external reuse or contributions.
+- **Software Source Code (`src/`, `tests/`, scripts):** **Apache License 2.0** — see [`LICENSE`](LICENSE).
+- **Research Documentation (`docs/`, Markdown monographs):** **Creative Commons Attribution 4.0 International (CC-BY-4.0)** — see [`LICENSE-DOCS.md`](LICENSE-DOCS.md).
+- **Third-Party Reference Datasets & Literature Benchmarks (`data/`, `benchmarks/`):** Subject to their respective source citations and terms as recorded in provenance metadata.

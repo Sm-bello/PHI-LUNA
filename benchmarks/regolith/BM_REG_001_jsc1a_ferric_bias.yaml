@@ -1,0 +1,16 @@
+benchmark_id: "BM_REG_001_JSC1A_FERRIC_BIAS"
+category: "regolith"
+title: "JSC-1A Terrestrial Simulant Ferric Iron (Fe3+/Fe_tot) Speciation Audit"
+gate_target: 1
+split_role: "REFERENCE_VERIFICATION"
+source_citation: "Ray, C. S., Reis, S. T., Sen, S., & O'Dell, J. S. (2010). JSC-1A lunar soil simulant: Characterization, glass formation, and selected glass properties. J. Non-Crystalline Solids, 356(44-49), 2369-2374."
+doi: "10.1016/j.jnoncrysol.2010.04.049"
+input_spec:
+  feedstock_id: "JSC_1A_RAY_2010"
+reference_output:
+  metric: "ferric_iron_atom_fraction"
+  unit: "dimensionless"
+  value: 0.2884
+  uncertainty_or_tolerance_95: 0.015
+reproduction_command: "phi-luna audit-benchmarks"
+notes: "Quantifies the ~28.8% Fe3+ atomic fraction in JSC-1A (3.41 wt% Fe2O3 vs 7.57 wt% FeO), contrasting with ~0.0% Fe3+ in authentic Apollo lunar mare soils."

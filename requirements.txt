@@ -1,8 +1,6 @@
-# Minimal starting environment; pin versions after the first reproducible baseline.
-numpy
-scipy
-pandas
-matplotlib
-pytest
-jupyter
-pyyaml
+# Core Gate 0–1 runtime and verification dependencies (see pyproject.toml for extras)
+numpy>=1.24
+pyyaml>=6.0
+pydantic>=2.5
+pytest>=7.4
+matplotlib>=3.7

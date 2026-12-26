@@ -1,0 +1,18 @@
+benchmark_id: "BM_THERM_001_SCHREINER_2016_VACUUM_KEFF"
+category: "thermal"
+title: "Vacuum Lunar Regolith Effective Thermal Conductivity Correlation (300 K - 1300 K)"
+gate_target: 2
+split_role: "REFERENCE_VERIFICATION"
+source_citation: "Schreiner, S. S., Dominguez, J. A., Sibille, L., & Hoffman, J. A. (2016). Thermophysical property models for lunar regolith. Advances in Space Research, 57(5), 1209-1222."
+doi: "10.1016/j.asr.2015.12.035"
+input_spec:
+  bulk_density_kg_m3: 1500.0
+  temperature_K: 300.0
+  pressure_Pa: 1.0e-6
+reference_output:
+  metric: "effective_thermal_conductivity_W_m_K"
+  unit: "W/(m*K)"
+  value: 0.0022
+  uncertainty_or_tolerance_95: 0.0010
+reproduction_command: "phi-luna audit-benchmarks"
+notes: "Registered Gate 2 thermal-engine benchmark for solid contact + T^3 radiative conductivity in vacuum."

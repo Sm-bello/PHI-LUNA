@@ -1,0 +1,21 @@
+benchmark_id: "BM_COMB_001_DELGADO_2013_ARGON_BURN"
+category: "combustion"
+title: "JSC-1A + Mg Self-Propagating Combustion Wave Speed in 1 atm Argon"
+gate_target: 3
+split_role: "CALIBRATION_SET"
+source_citation: "Delgado, A., & Shafirovich, E. (2013). Towards better combustion of lunar regolith with magnesium. Combustion and Flame, 160(9), 1876-1882."
+doi: "10.1016/j.combustflame.2013.03.021"
+input_spec:
+  feedstock_id: "JSC_1A_SHAFIROVICH_2011"
+  reducer: "Mg"
+  fuel_wt_pct: 20.0
+  initial_temperature_K: 298.15
+  pressure_Pa: 101325.0
+  atmosphere: "Ar"
+reference_output:
+  metric: "propagation_speed_mm_s"
+  unit: "mm/s"
+  value: 1.8
+  uncertainty_or_tolerance_95: 0.5
+reproduction_command: "phi-luna audit-benchmarks"
+notes: "Designated Gate 3 macro-kinetic calibration dataset (1 atm Ar). Strictly separated from Gate 4 rough-vacuum blind hold-out."

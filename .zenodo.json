@@ -1,6 +1,8 @@
 {
   "title": "PHI-LUNA: Physics-Based Digital Twin for Lunar Regolith Thermochemical and Metallothermic Processing",
   "upload_type": "software",
+  "version": "0.2.0",
+  "license": "Apache-2.0",
   "description": "A simulation-first aerospace and computational materials research framework investigating aluminothermic and magnesiothermic (thermite / geothermite / SHS) reactions of lunar regolith for in-situ alloy/cermet extraction and high-grade thermal energy generation under lunar vacuum and 1/6 g.",
   "creators": [
     {

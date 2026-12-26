@@ -1,16 +1,17 @@
 cff-version: 1.2.0
-message: "If you use this repository or its research architecture in academic work, please cite the specific release and identify the access date."
-title: "PHI-LUNA: Physics-Based Digital Twin for Lunar Regolith Thermochemical and Metallothermic Processing"
+message: "If you use this repository or its thermochemical framework in academic work, please cite the specific release and identify the access date."
+title: "PHI-LUNA: Benchmark-Driven, Uncertainty-Aware Thermochemical Simulation Framework for Lunar Regolith ISRU"
 type: software
-version: "0.1.0"
+version: "0.2.0"
 date-released: "2026-12-26"
+license: Apache-2.0
 authors:
   - family-names: "Sani"
     given-names: "Mohammed Bello"
     affiliation: "Physics Hybrid Integrity Lab (PHI Lab)"
 repository-code: "https://github.com/Sm-bello/PHI-LUNA"
 url: "https://smbello.vercel.app"
-abstract: "A simulation-first aerospace and materials engineering research framework for evaluating aluminothermic, magnesiothermic (thermite / geothermite / SHS), and coupled thermochemical processing of lunar regolith for in-situ alloy/cermet extraction and dispatchable high-grade thermal energy generation under lunar vacuum and reduced gravity (1/6 g)."
+abstract: "A benchmark-driven, uncertainty-aware aerospace and materials engineering framework for evaluating aluminothermic and magnesiothermic (thermite / geothermite / SHS) processing of lunar regolith, featuring multi-backend thermodynamic equilibrium, three-tier energy accounting, global sensitivity analysis, and formal model falsification."
 keywords:
   - lunar ISRU
   - in-situ resource utilization
@@ -23,10 +24,6 @@ keywords:
   - ilmenite reduction
   - CALPHAD thermodynamics
   - vacuum heat transfer
-  - reduced gravity combustion
-  - molten slag separation
-  - lunar night thermal energy storage
-  - multiphysics simulation
-  - physics-informed digital twin
   - uncertainty quantification
+  - model falsification
   - aerospace systems engineering

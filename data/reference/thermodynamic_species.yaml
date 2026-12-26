@@ -1,0 +1,541 @@
+# Provenance-documented thermochemical property database for lunar regolith metallothermy.
+# Sources:
+#   [1] Chase, M. W. Jr. (1998). NIST-JANAF Thermochemical Tables, 4th Ed., J. Phys. Chem. Ref. Data Monogr. 9.
+#   [2] Robie, R. A., & Hemingway, B. S. (1995). Thermodynamic Properties of Minerals and Related Substances, USGS Bull. 2131.
+#   [3] Barin, I. (1995). Thermochemical Data of Pure Substances, 3rd Ed., VCH.
+# Units: SI throughout.
+#   delta_f_H298_J_mol : J/mol at 298.15 K, 1 bar
+#   S298_J_mol_K       : J/(mol*K) at 298.15 K, 1 bar
+#   cp_a, cp_b_1e3, cp_c_1e5 : Maier-Kelley Cp(T) = a + b*1e-3*T + c*1e5*T^-2  [J/(mol*K)]
+#   T_melt_K           : K (optional; generates distinct liquid endmember in molten_slag or metal_alloy phase)
+#   delta_H_fus_J_mol  : J/mol
+#   cp_liquid_J_mol_K  : J/(mol*K)
+
+schema_version: "1.0.0"
+reference_pressure_Pa: 100000.0
+reference_temperature_K: 298.15
+
+species:
+  # --- GAS PHASE SPECIES ---
+  Ar(g):
+    phase_group: "gas"
+    elements: { Ar: 1 }
+    delta_f_H298_J_mol: 0.0
+    S298_J_mol_K: 154.84
+    cp_a: 20.786
+    cp_b_1e3: 0.0
+    cp_c_1e5: 0.0
+    source: "NIST-JANAF (1998)"
+
+  O2(g):
+    phase_group: "gas"
+    elements: { O: 2 }
+    delta_f_H298_J_mol: 0.0
+    S298_J_mol_K: 205.15
+    cp_a: 29.96
+    cp_b_1e3: 4.18
+    cp_c_1e5: -1.67
+    source: "NIST-JANAF (1998)"
+
+  O(g):
+    phase_group: "gas"
+    elements: { O: 1 }
+    delta_f_H298_J_mol: 249175.0
+    S298_J_mol_K: 161.06
+    cp_a: 21.18
+    cp_b_1e3: -0.25
+    cp_c_1e5: 0.71
+    source: "NIST-JANAF (1998)"
+
+  Mg(g):
+    phase_group: "gas"
+    elements: { Mg: 1 }
+    delta_f_H298_J_mol: 147100.0
+    S298_J_mol_K: 148.65
+    cp_a: 20.786
+    cp_b_1e3: 0.0
+    cp_c_1e5: 0.0
+    source: "NIST-JANAF (1998)"
+
+  Al(g):
+    phase_group: "gas"
+    elements: { Al: 1 }
+    delta_f_H298_J_mol: 330000.0
+    S298_J_mol_K: 164.55
+    cp_a: 20.85
+    cp_b_1e3: 0.05
+    cp_c_1e5: 0.45
+    source: "NIST-JANAF (1998)"
+
+  Al2O(g):
+    phase_group: "gas"
+    elements: { Al: 2, O: 1 }
+    delta_f_H298_J_mol: -145185.0
+    S298_J_mol_K: 252.31
+    cp_a: 57.60
+    cp_b_1e3: 2.10
+    cp_c_1e5: -5.40
+    source: "NIST-JANAF (1998)"
+
+  SiO(g):
+    phase_group: "gas"
+    elements: { Si: 1, O: 1 }
+    delta_f_H298_J_mol: -100416.0
+    S298_J_mol_K: 211.58
+    cp_a: 34.40
+    cp_b_1e3: 1.85
+    cp_c_1e5: -4.60
+    source: "NIST-JANAF (1998)"
+
+  Fe(g):
+    phase_group: "gas"
+    elements: { Fe: 1 }
+    delta_f_H298_J_mol: 416300.0
+    S298_J_mol_K: 180.49
+    cp_a: 23.80
+    cp_b_1e3: 1.20
+    cp_c_1e5: 1.50
+    source: "NIST-JANAF (1998)"
+
+  Na(g):
+    phase_group: "gas"
+    elements: { Na: 1 }
+    delta_f_H298_J_mol: 107500.0
+    S298_J_mol_K: 153.71
+    cp_a: 20.786
+    cp_b_1e3: 0.0
+    cp_c_1e5: 0.0
+    source: "NIST-JANAF (1998)"
+
+  Ca(g):
+    phase_group: "gas"
+    elements: { Ca: 1 }
+    delta_f_H298_J_mol: 177800.0
+    S298_J_mol_K: 154.88
+    cp_a: 20.786
+    cp_b_1e3: 0.0
+    cp_c_1e5: 0.0
+    source: "NIST-JANAF (1998)"
+
+  # --- METALS, SILICON, AND INTERMETALLICS ---
+  Al:
+    phase_group: "metal"
+    elements: { Al: 1 }
+    delta_f_H298_J_mol: 0.0
+    S298_J_mol_K: 28.30
+    cp_a: 20.67
+    cp_b_1e3: 12.38
+    cp_c_1e5: 0.0
+    T_melt_K: 933.47
+    delta_H_fus_J_mol: 10711.0
+    cp_liquid_J_mol_K: 31.75
+    source: "NIST-JANAF (1998)"
+
+  Mg:
+    phase_group: "metal"
+    elements: { Mg: 1 }
+    delta_f_H298_J_mol: 0.0
+    S298_J_mol_K: 32.67
+    cp_a: 22.30
+    cp_b_1e3: 10.25
+    cp_c_1e5: -0.43
+    T_melt_K: 923.0
+    delta_H_fus_J_mol: 8477.0
+    cp_liquid_J_mol_K: 34.31
+    source: "NIST-JANAF (1998)"
+
+  Fe:
+    phase_group: "metal"
+    elements: { Fe: 1 }
+    delta_f_H298_J_mol: 0.0
+    S298_J_mol_K: 27.28
+    cp_a: 23.90
+    cp_b_1e3: 13.40
+    cp_c_1e5: -1.50
+    T_melt_K: 1811.0
+    delta_H_fus_J_mol: 13807.0
+    cp_liquid_J_mol_K: 46.02
+    source: "NIST-JANAF (1998)"
+
+  Si:
+    phase_group: "metal"
+    elements: { Si: 1 }
+    delta_f_H298_J_mol: 0.0
+    S298_J_mol_K: 18.81
+    cp_a: 23.93
+    cp_b_1e3: 3.10
+    cp_c_1e5: -4.14
+    T_melt_K: 1687.0
+    delta_H_fus_J_mol: 50208.0
+    cp_liquid_J_mol_K: 27.20
+    source: "NIST-JANAF (1998)"
+
+  Ti:
+    phase_group: "metal"
+    elements: { Ti: 1 }
+    delta_f_H298_J_mol: 0.0
+    S298_J_mol_K: 30.72
+    cp_a: 22.60
+    cp_b_1e3: 10.00
+    cp_c_1e5: -0.40
+    T_melt_K: 1941.0
+    delta_H_fus_J_mol: 14146.0
+    cp_liquid_J_mol_K: 47.24
+    source: "NIST-JANAF (1998)"
+
+  Na:
+    phase_group: "metal"
+    elements: { Na: 1 }
+    delta_f_H298_J_mol: 0.0
+    S298_J_mol_K: 51.30
+    cp_a: 28.20
+    cp_b_1e3: 2.00
+    cp_c_1e5: 0.0
+    T_melt_K: 370.95
+    delta_H_fus_J_mol: 2598.0
+    cp_liquid_J_mol_K: 31.50
+    source: "NIST-JANAF (1998)"
+
+  Ca:
+    phase_group: "metal"
+    elements: { Ca: 1 }
+    delta_f_H298_J_mol: 0.0
+    S298_J_mol_K: 41.59
+    cp_a: 24.10
+    cp_b_1e3: 10.50
+    cp_c_1e5: -0.90
+    T_melt_K: 1115.0
+    delta_H_fus_J_mol: 8540.0
+    cp_liquid_J_mol_K: 31.00
+    source: "NIST-JANAF (1998)"
+
+  Mg2Si:
+    phase_group: "intermetallic_solid"
+    elements: { Mg: 2, Si: 1 }
+    delta_f_H298_J_mol: -77800.0
+    S298_J_mol_K: 63.80
+    cp_a: 73.30
+    cp_b_1e3: 14.90
+    cp_c_1e5: -4.90
+    T_melt_K: 1358.0
+    delta_H_fus_J_mol: 85800.0
+    cp_liquid_J_mol_K: 96.0
+    source: "Barin (1995)"
+
+  FeSi:
+    phase_group: "intermetallic_solid"
+    elements: { Fe: 1, Si: 1 }
+    delta_f_H298_J_mol: -76600.0
+    S298_J_mol_K: 46.00
+    cp_a: 48.70
+    cp_b_1e3: 12.10
+    cp_c_1e5: -4.20
+    T_melt_K: 1683.0
+    delta_H_fus_J_mol: 70300.0
+    cp_liquid_J_mol_K: 71.0
+    source: "Barin (1995)"
+
+  FeSi2:
+    phase_group: "intermetallic_solid"
+    elements: { Fe: 1, Si: 2 }
+    delta_f_H298_J_mol: -81200.0
+    S298_J_mol_K: 55.60
+    cp_a: 68.50
+    cp_b_1e3: 17.60
+    cp_c_1e5: -5.80
+    T_melt_K: 1493.0
+    delta_H_fus_J_mol: 107000.0
+    cp_liquid_J_mol_K: 99.0
+    source: "Barin (1995)"
+
+  FeTi:
+    phase_group: "intermetallic_solid"
+    elements: { Fe: 1, Ti: 1 }
+    delta_f_H298_J_mol: -40600.0
+    S298_J_mol_K: 52.30
+    cp_a: 49.00
+    cp_b_1e3: 14.00
+    cp_c_1e5: -3.50
+    T_melt_K: 1590.0
+    delta_H_fus_J_mol: 48000.0
+    cp_liquid_J_mol_K: 74.0
+    source: "Barin (1995)"
+
+  # --- BINARY OXIDES (SOLID + MOLTEN SLAG ENDMEMBERS) ---
+  SiO2:
+    phase_group: "oxide"
+    elements: { Si: 1, O: 2 }
+    delta_f_H298_J_mol: -910700.0
+    S298_J_mol_K: 41.46
+    cp_a: 58.91
+    cp_b_1e3: 10.03
+    cp_c_1e5: -15.02
+    T_melt_K: 1996.0
+    delta_H_fus_J_mol: 9581.0
+    cp_liquid_J_mol_K: 85.77
+    source: "NIST-JANAF (1998) / Robie & Hemingway (1995)"
+
+  TiO2:
+    phase_group: "oxide"
+    elements: { Ti: 1, O: 2 }
+    delta_f_H298_J_mol: -944000.0
+    S298_J_mol_K: 50.62
+    cp_a: 67.20
+    cp_b_1e3: 7.50
+    cp_c_1e5: -11.50
+    T_melt_K: 2116.0
+    delta_H_fus_J_mol: 66944.0
+    cp_liquid_J_mol_K: 100.42
+    source: "NIST-JANAF (1998)"
+
+  Ti2O3:
+    phase_group: "mineral_solid"
+    elements: { Ti: 2, O: 3 }
+    delta_f_H298_J_mol: -1520900.0
+    S298_J_mol_K: 77.25
+    cp_a: 125.0
+    cp_b_1e3: 19.0
+    cp_c_1e5: -25.0
+    T_melt_K: 2115.0
+    delta_H_fus_J_mol: 105000.0
+    cp_liquid_J_mol_K: 156.9
+    source: "NIST-JANAF (1998)"
+
+  Ti3O5:
+    phase_group: "mineral_solid"
+    elements: { Ti: 3, O: 5 }
+    delta_f_H298_J_mol: -2459100.0
+    S298_J_mol_K: 129.30
+    cp_a: 195.0
+    cp_b_1e3: 24.0
+    cp_c_1e5: -32.0
+    source: "NIST-JANAF (1998)"
+
+  TiO:
+    phase_group: "mineral_solid"
+    elements: { Ti: 1, O: 1 }
+    delta_f_H298_J_mol: -542700.0
+    S298_J_mol_K: 34.80
+    cp_a: 45.20
+    cp_b_1e3: 12.50
+    cp_c_1e5: -7.80
+    source: "NIST-JANAF (1998)"
+
+  Al2O3:
+    phase_group: "oxide"
+    elements: { Al: 2, O: 3 }
+    delta_f_H298_J_mol: -1675700.0
+    S298_J_mol_K: 50.92
+    cp_a: 115.02
+    cp_b_1e3: 11.80
+    cp_c_1e5: -35.06
+    T_melt_K: 2327.0
+    delta_H_fus_J_mol: 111085.0
+    cp_liquid_J_mol_K: 192.46
+    source: "NIST-JANAF (1998)"
+
+  FeO:
+    phase_group: "oxide"
+    elements: { Fe: 1, O: 1 }
+    delta_f_H298_J_mol: -272040.0
+    S298_J_mol_K: 60.75
+    cp_a: 50.80
+    cp_b_1e3: 8.61
+    cp_c_1e5: -3.31
+    T_melt_K: 1650.0
+    delta_H_fus_J_mol: 24058.0
+    cp_liquid_J_mol_K: 68.20
+    source: "NIST-JANAF (1998)"
+
+  Fe2O3:
+    phase_group: "mineral_solid"
+    elements: { Fe: 2, O: 3 }
+    delta_f_H298_J_mol: -824200.0
+    S298_J_mol_K: 87.40
+    cp_a: 118.0
+    cp_b_1e3: 26.0
+    cp_c_1e5: -19.5
+    source: "NIST-JANAF (1998)"
+
+  Fe3O4:
+    phase_group: "mineral_solid"
+    elements: { Fe: 3, O: 4 }
+    delta_f_H298_J_mol: -1118400.0
+    S298_J_mol_K: 146.40
+    cp_a: 165.0
+    cp_b_1e3: 45.0
+    cp_c_1e5: -20.0
+    T_melt_K: 1870.0
+    delta_H_fus_J_mol: 138072.0
+    cp_liquid_J_mol_K: 213.4
+    source: "NIST-JANAF (1998)"
+
+  MgO:
+    phase_group: "oxide"
+    elements: { Mg: 1, O: 1 }
+    delta_f_H298_J_mol: -601600.0
+    S298_J_mol_K: 26.95
+    cp_a: 47.26
+    cp_b_1e3: 5.68
+    cp_c_1e5: -10.53
+    T_melt_K: 3125.0
+    delta_H_fus_J_mol: 77404.0
+    cp_liquid_J_mol_K: 66.94
+    source: "NIST-JANAF (1998)"
+
+  CaO:
+    phase_group: "oxide"
+    elements: { Ca: 1, O: 1 }
+    delta_f_H298_J_mol: -634920.0
+    S298_J_mol_K: 38.10
+    cp_a: 49.62
+    cp_b_1e3: 4.52
+    cp_c_1e5: -6.95
+    T_melt_K: 2888.0
+    delta_H_fus_J_mol: 79496.0
+    cp_liquid_J_mol_K: 62.76
+    source: "NIST-JANAF (1998)"
+
+  Na2O:
+    phase_group: "oxide"
+    elements: { Na: 2, O: 1 }
+    delta_f_H298_J_mol: -414220.0
+    S298_J_mol_K: 75.06
+    cp_a: 72.50
+    cp_b_1e3: 26.0
+    cp_c_1e5: -5.40
+    T_melt_K: 1405.0
+    delta_H_fus_J_mol: 47700.0
+    cp_liquid_J_mol_K: 104.6
+    source: "NIST-JANAF (1998)"
+
+  # --- COMPLEX LUNAR MINERALS & PRODUCT SILICATES / SPINELS / ALUMINATES ---
+  FeTiO3:
+    phase_group: "mineral_solid"
+    elements: { Fe: 1, Ti: 1, O: 3 }
+    delta_f_H298_J_mol: -1236600.0
+    S298_J_mol_K: 108.90
+    cp_a: 116.5
+    cp_b_1e3: 18.2
+    cp_c_1e5: -20.5
+    T_melt_K: 1640.0
+    delta_H_fus_J_mol: 21700.0
+    cp_liquid_J_mol_K: 162.0
+    source: "Robie & Hemingway (1995) / Barin (1995)"
+
+  Mg2SiO4:
+    phase_group: "mineral_solid"
+    elements: { Mg: 2, Si: 1, O: 4 }
+    delta_f_H298_J_mol: -2173000.0
+    S298_J_mol_K: 94.11
+    cp_a: 149.8
+    cp_b_1e3: 27.4
+    cp_c_1e5: -35.6
+    T_melt_K: 2163.0
+    delta_H_fus_J_mol: 71100.0
+    cp_liquid_J_mol_K: 205.0
+    source: "Robie & Hemingway (1995)"
+
+  MgSiO3:
+    phase_group: "mineral_solid"
+    elements: { Mg: 1, Si: 1, O: 3 }
+    delta_f_H298_J_mol: -1548800.0
+    S298_J_mol_K: 66.27
+    cp_a: 102.7
+    cp_b_1e3: 19.8
+    cp_c_1e5: -26.2
+    T_melt_K: 1830.0
+    delta_H_fus_J_mol: 75300.0
+    cp_liquid_J_mol_K: 146.4
+    source: "Robie & Hemingway (1995)"
+
+  MgAl2O4:
+    phase_group: "mineral_solid"
+    elements: { Mg: 1, Al: 2, O: 4 }
+    delta_f_H298_J_mol: -2299100.0
+    S298_J_mol_K: 80.63
+    cp_a: 158.8
+    cp_b_1e3: 23.8
+    cp_c_1e5: -42.5
+    T_melt_K: 2408.0
+    delta_H_fus_J_mol: 192000.0
+    cp_liquid_J_mol_K: 235.0
+    source: "Robie & Hemingway (1995) / NIST-JANAF (1998)"
+
+  CaAl2Si2O8:
+    phase_group: "mineral_solid"
+    elements: { Ca: 1, Al: 2, Si: 2, O: 8 }
+    delta_f_H298_J_mol: -4234000.0
+    S298_J_mol_K: 199.30
+    cp_a: 269.5
+    cp_b_1e3: 57.3
+    cp_c_1e5: -70.7
+    T_melt_K: 1826.0
+    delta_H_fus_J_mol: 133000.0
+    cp_liquid_J_mol_K: 392.0
+    source: "Robie & Hemingway (1995)"
+
+  CaSiO3:
+    phase_group: "mineral_solid"
+    elements: { Ca: 1, Si: 1, O: 3 }
+    delta_f_H298_J_mol: -1634900.0
+    S298_J_mol_K: 81.69
+    cp_a: 108.2
+    cp_b_1e3: 16.5
+    cp_c_1e5: -23.6
+    T_melt_K: 1817.0
+    delta_H_fus_J_mol: 56100.0
+    cp_liquid_J_mol_K: 148.0
+    source: "Robie & Hemingway (1995)"
+
+  CaMgSi2O6:
+    phase_group: "mineral_solid"
+    elements: { Ca: 1, Mg: 1, Si: 2, O: 6 }
+    delta_f_H298_J_mol: -3206200.0
+    S298_J_mol_K: 142.90
+    cp_a: 221.2
+    cp_b_1e3: 32.8
+    cp_c_1e5: -58.3
+    T_melt_K: 1664.0
+    delta_H_fus_J_mol: 137700.0
+    cp_liquid_J_mol_K: 305.0
+    source: "Robie & Hemingway (1995)"
+
+  CaAl2O4:
+    phase_group: "mineral_solid"
+    elements: { Ca: 1, Al: 2, O: 4 }
+    delta_f_H298_J_mol: -2326300.0
+    S298_J_mol_K: 114.20
+    cp_a: 160.2
+    cp_b_1e3: 24.5
+    cp_c_1e5: -38.8
+    T_melt_K: 1873.0
+    delta_H_fus_J_mol: 104000.0
+    cp_liquid_J_mol_K: 230.0
+    source: "Barin (1995)"
+
+  Fe2SiO4:
+    phase_group: "mineral_solid"
+    elements: { Fe: 2, Si: 1, O: 4 }
+    delta_f_H298_J_mol: -1479900.0
+    S298_J_mol_K: 151.00
+    cp_a: 156.5
+    cp_b_1e3: 32.0
+    cp_c_1e5: -27.5
+    T_melt_K: 1490.0
+    delta_H_fus_J_mol: 92000.0
+    cp_liquid_J_mol_K: 240.0
+    source: "Robie & Hemingway (1995)"
+
+  Al6Si2O13:
+    phase_group: "mineral_solid"
+    elements: { Al: 6, Si: 2, O: 13 }
+    delta_f_H298_J_mol: -6819200.0
+    S298_J_mol_K: 275.00
+    cp_a: 485.0
+    cp_b_1e3: 48.0
+    cp_c_1e5: -152.0
+    T_melt_K: 2123.0
+    delta_H_fus_J_mol: 113000.0
+    cp_liquid_J_mol_K: 650.0
+    source: "Robie & Hemingway (1995)"

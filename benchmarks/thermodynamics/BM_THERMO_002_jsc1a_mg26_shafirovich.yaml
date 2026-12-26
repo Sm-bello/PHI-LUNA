@@ -1,0 +1,21 @@
+benchmark_id: "BM_THERMO_002_JSC1A_MG26_SHAFIROVICH"
+category: "thermodynamics"
+title: "JSC-1A Lunar Simulant + 26 wt% Mg Adiabatic Peak Temperature (Shafirovich Group)"
+gate_target: 1
+split_role: "REFERENCE_VERIFICATION"
+source_citation: "White, C., Alvarez, F., & Shafirovich, E. (2011), J. Thermophys. Heat Transf. 25(4), 620-625; Alvarez et al. (2012), AIAA 2012-4092; Delgado & Shafirovich (2013), Combust. Flame 160(9), 1876-1882."
+doi: "10.2514/1.T3783"
+input_spec:
+  feedstock_id: "JSC_1A_SHAFIROVICH_2011"
+  reducer: "Mg"
+  fuel_wt_pct: 26.0
+  initial_temperature_K: 298.15
+  pressure_Pa: 101325.0
+  include_glass_enthalpy_offset: false
+reference_output:
+  metric: "adiabatic_temperature_K"
+  unit: "K"
+  value: 1690.15
+  uncertainty_or_tolerance_95: 65.0
+reproduction_command: "phi-luna uq --feedstock JSC_1A_SHAFIROVICH_2011 --reducer Mg --fuel-wt-pct 26.0"
+notes: "Shafirovich group thermodynamic equilibrium calculation (THERMO pure-crystalline oxide basis) reports maximum adiabatic temperature of 1417 C (1690.15 K) at 26 wt% Mg + JSC-1A near the Si / silicate melting plateau."

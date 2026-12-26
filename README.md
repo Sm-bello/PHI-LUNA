@@ -2,10 +2,10 @@
 ### Physics-Based Digital Twin for Lunar Regolith Thermochemical Processing and In-Situ Resource Utilization
 
 <p align="left">
-  <img src="https://img.shields.io/badge/Research-Active%20Development-blue" alt="Research status">
-  <img src="https://img.shields.io/badge/Approach-Physics--First-orange" alt="Physics first">
-  <img src="https://img.shields.io/badge/Validation-Simulation--First-lightgrey" alt="Simulation first">
-  <img src="https://img.shields.io/badge/Organization-PHI%20Lab-111111" alt="PHI Lab">
+  <img src="https://img.shields.io/badge/Version-0.2.0%20(Gate%201)-blue" alt="Release version">
+  <img src="https://img.shields.io/badge/Software%20Maturity-VERIFIED%20(Gate%201%200D%20Thermo)-success" alt="Software maturity">
+  <img src="https://img.shields.io/badge/Hardware%20%2F%20Process%20TRL-TRL%202-orange" alt="Hardware TRL">
+  <img src="https://img.shields.io/badge/License-Apache--2.0%20%7C%20CC--BY--4.0-lightgrey" alt="License">
 </p>
 
 <img width="1408" height="640" alt="Screenshot 2026-12-26 173545" src="https://github.com/user-attachments/assets/bd016f0b-381f-4d60-997a-d1cee2744ace" />
@@ -15,7 +15,27 @@
 
 The project investigates whether selected thermite-type or coupled thermochemical reduction pathways can be modelled as candidate processes for lunar in-situ resource utilization (ISRU), metal/cermet extraction, and dispatchable high-grade process heat (including lunar-night thermal energy storage and endothermic ISRU coupling). It combines regolith mineralogical characterization, non-ideal CALPHAD / Gibbs reaction thermodynamics, radiative–conductive vacuum heat-transfer modelling, reduced-gravity ($1/6\,g$) slag–metal separation physics, Monte-Carlo radiation transport, uncertainty quantification, and—where justified—physics-constrained surrogate models.
 
-> **Research status:** This repository is a simulation-first research framework under development. The presence of a model, workflow, or proposed module does not imply that a process has been experimentally demonstrated or established as viable for lunar operations.
+> **Research & Readiness Status:** Software maturity and physical process/hardware readiness are tracked **strictly separately**. Gate 0 and Gate 1 (`phi_luna` v0.2.0) provide an executable, conservation-verified (`VERIFIED`, Software TRL 3 equivalent) 0D multi-phase thermochemical, three-tier energy accounting, uncertainty quantification, and formal falsification engine. Physical lunar thermite hardware/process readiness remains **TRL 2** until laboratory breadboard testing. Thermodynamic equilibrium ($T_{\mathrm{ad}}$) does **not** prove ignition or sustained vacuum combustion propagation.
+
+---
+
+## Quickstart (Gate 0 + Gate 1 Executable Release)
+
+```bash
+pip install -e ".[dev]"
+
+# 1. Run full conservation, governance, falsification, UQ, and benchmark test suite
+pytest -v
+
+# 2. Execute the independent benchmark registry audit (Gate 1 active; Gate 4 blind-locked)
+phi-luna audit-benchmarks
+
+# 3. Run multi-phase equilibrium & three-tier energy accounting (theoretical vs retained vs recoverable)
+phi-luna equilibrium --feedstock APOLLO_11_10084_HIGH_TI_MARE --reducer Al --fuel-wt-pct 20.0 --pinch-k 400
+
+# 4. Run 3-source Uncertainty Quantification (parameter + calibration + model-form) & Sobol GSA
+phi-luna uq --feedstock JSC_1A_SHAFIROVICH_2011 --reducer Mg --fuel-wt-pct 26.0 --samples 24
+```
 
 ---
 
@@ -124,20 +144,21 @@ Published lunar data and literature
 
 The architecture is modular. Each model should expose its assumptions, input data, units, numerical method, and validation status.
 
-## 6. Proposed research modules
+## 6. Gate-Driven Engineering Architecture & Current Maturity
 
-| Module | Purpose | Initial output |
-|---|---|---|
-| `regolith` | Represent candidate feedstock compositions and provenance | Versioned composition records |
-| `reactions` | Define and screen candidate reaction pathways | Balanced reaction definitions |
-| `thermodynamics` | Calculate equilibrium and thermochemical quantities | Feasibility and equilibrium reports |
-| `thermal` | Model heat transfer and thermal response | Temperature and energy histories |
-| `process` | Connect reaction, feed, product, and energy balances | Process-level model |
-| `uncertainty` | Evaluate parameter sensitivity and uncertainty | Sensitivity and uncertainty reports |
-| `surrogates` | Explore reduced-order or physics-informed approximations | Benchmarkable surrogate models |
-| `digital_twin` | Organise model state, data, and future sensor inputs | Modular digital-twin interface |
+Software maturity (`PLANNED` $\rightarrow$ `IMPLEMENTED` $\rightarrow$ `VERIFIED` $\rightarrow$ `VALIDATED_FOR_DEFINED_USE`) is never promoted on unit tests alone, and is tracked independently of physical process TRL:
 
-These are planned module boundaries, not claims that all modules are implemented.
+| Gate / Module | Code Location | Engineering Capability | Current Software Maturity | Physical Hardware TRL |
+|---|---|---|---|---|
+| **Gate 0 — Governance & Falsification** | `phi_luna.governance` | Operating envelopes, dual TRL tracking, promotion guards, out-of-interval `MODEL_FALSIFIED` trigger | `VERIFIED` | N/A |
+| **Gate 1 — Regolith Feedstocks** | `phi_luna.regolith`, `data/reference/` | Provenance-tracked Apollo mare/highlands & simulants (JSC-1A, LMS-1, LHS-1), $\mathrm{Fe^{3+}/Fe^{2+}}$ bias & glass enthalpy | `VERIFIED` | TRL 2 |
+| **Gate 1 — Multi-Backend Thermodynamics** | `phi_luna.thermo` | Abstracted `GasPhase`, `SolidPhase`, `SubregularMoltenSlag`, `SubregularMetalAlloy` (`NistCalphadBackend` + optional `CanteraBackend`) | `VERIFIED` (Software TRL 3) | TRL 2 |
+| **Gate 1 — Three-Tier Energy Ledger** | `phi_luna.energy` | Separates **Theoretical Reaction Energy**, **Retained Thermal Energy**, and **Recoverable Useful Energy** above $T_{\mathrm{pinch}}$ | `VERIFIED` | TRL 2 |
+| **Gate 1 — Three-Source UQ & Sobol GSA** | `phi_luna.uq` | Separates parameter, calibration, and non-ideal vs. ideal model-form uncertainty + Saltelli–Jansen Sobol indices | `VERIFIED` | N/A |
+| **Gate 1–4 — Benchmark Registry** | `phi_luna.benchmarks`, `benchmarks/` | Auditable YAML benchmarks with `REFERENCE_VERIFICATION`, `CALIBRATION_SET`, and locked `BLIND_HOLD_OUT` splits | `VERIFIED` | N/A |
+| **Gate 2 — 1D Vacuum Thermal Engine** | *(Next Gate)* | Finite-volume radiative–conductive porous bed + Knudsen volatile sink + MMS verification | `PLANNED` | TRL 2 |
+| **Gate 3 — Coupled Kinetics & Calibration** | *(Planned)* | Coupled 1D burn front calibrated on $1\text{ atm }\mathrm{Ar}$ benchmark (`BM_COMB_001`) | `PLANNED` | TRL 2 |
+| **Gate 4 — Independent Blind Validation** | *(Planned)* | Zero-retuning blind evaluation against locked rough-vacuum `<200 Pa` benchmark (`BM_VAC_001`) + sensor schema | `PLANNED` | Preps TRL 3–4 |
 
 ## 7. Computational approach
 
@@ -192,16 +213,49 @@ Each experiment should have a configuration file, source-data record, executable
 ```text
 PHI-LUNA/
 ├── README.md
+├── LICENSE                  # Apache-2.0 (software source code)
+├── LICENSE-DOCS.md          # CC-BY-4.0 (research documentation)
+├── LICENSE-STATUS.md
+├── pyproject.toml
+├── requirements.txt
 ├── CITATION.cff
 ├── codemeta.json
 ├── .zenodo.json
-├── LICENSE-STATUS.md
 ├── CONTRIBUTING.md
 ├── CODE_OF_CONDUCT.md
 ├── SECURITY.md
-├── .gitignore
-├── .editorconfig
-├── requirements.txt
+├── .github/workflows/ci.yml
+├── benchmarks/
+│   ├── README.md
+│   ├── regolith/
+│   ├── thermodynamics/
+│   ├── thermal/
+│   ├── combustion/
+│   └── vacuum/
+├── data/
+│   ├── README.md
+│   └── reference/
+│       ├── regolith_compositions.yaml
+│       └── thermodynamic_species.yaml
+├── src/phi_luna/
+│   ├── __init__.py
+│   ├── constants.py
+│   ├── governance.py
+│   ├── regolith.py
+│   ├── energy.py
+│   ├── uq.py
+│   ├── benchmarks.py
+│   ├── cli.py
+│   └── thermo/
+│       ├── __init__.py
+│       ├── base.py
+│       ├── nist_calphad_backend.py
+│       └── cantera_backend.py
+├── tests/
+│   ├── README.md
+│   ├── test_governance_and_falsification.py
+│   ├── test_regolith_and_conservation.py
+│   └── test_backends_energy_uq_benchmarks.py
 ├── docs/
 │   ├── state-of-the-art-and-gap-analysis.md
 │   ├── multiphysics-simulation-architecture.md
@@ -212,20 +266,10 @@ PHI-LUNA/
 │   ├── data-governance.md
 │   ├── verification-and-validation.md
 │   └── roadmap.md
-├── data/
-│   └── README.md
-├── simulations/
-│   └── README.md
-├── src/
-│   └── README.md
 ├── experiments/
-│   └── README.md
 ├── models/
-│   └── README.md
 ├── results/
-│   └── README.md
-└── tests/
-    └── README.md
+└── simulations/
 ```
 
 ## 10. Reproducibility and scientific integrity
@@ -316,10 +360,11 @@ If you reference the **PHI-LUNA** research framework, thermochemical screening a
 ```bibtex
 @software{sani2026philuna,
   author       = {Sani, Mohammed Bello},
-  title        = {{PHI-LUNA: Physics-Based Digital Twin for Lunar Regolith Thermochemical and Metallothermic Processing}},
+  title        = {{PHI-LUNA: Benchmark-Driven, Uncertainty-Aware Thermochemical Simulation Framework for Lunar Regolith ISRU}},
   year         = {2026},
   publisher    = {Physics Hybrid Integrity Lab (PHI Lab)},
-  version      = {0.1.0},
+  version      = {0.2.0},
+  license      = {Apache-2.0},
   url          = {https://github.com/Sm-bello/PHI-LUNA}
 }
 ```
