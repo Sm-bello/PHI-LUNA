@@ -9,6 +9,14 @@ import sys
 from phi_luna.benchmarks import discover_benchmarks, evaluate_gate1_benchmark
 from phi_luna.energy import EnergyAccountingConfig, compute_three_tier_energy
 from phi_luna.regolith import list_reference_regoliths, load_reference_regolith
+from phi_luna.thermal import (
+    BoundaryCondition,
+    DEFAULT_VOLATILE_SPECIES,
+    EvaporationModel,
+    SchreinerRegolithProperties,
+    ThermalSolverConfig,
+    solve_thermal_1d,
+)
 from phi_luna.thermo.base import EquilibriumRequest
 from phi_luna.thermo.nist_calphad_backend import NistCalphadBackend
 from phi_luna.uq import UQConfig, run_thermochemical_uq
@@ -106,6 +114,60 @@ def _cmd_uq(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_thermal(args: argparse.Namespace) -> int:
+    props = SchreinerRegolithProperties(
+        bulk_density_kg_m3=args.density,
+        emissivity=args.emissivity,
+        include_sintering_transition=args.include_sintering,
+    )
+    evap_species = (
+        [DEFAULT_VOLATILE_SPECIES[s] for s in args.volatiles]
+        if args.volatiles
+        else []
+    )
+    cfg = ThermalSolverConfig(
+        length_m=args.length,
+        n_cells=args.n_cells,
+        t_end_s=args.t_end,
+        dt_s=args.dt,
+        time_scheme=args.scheme,
+        left_bc=BoundaryCondition(
+            bc_type="vacuum_radiation",
+            temperature_K=args.t_inf,
+            heat_flux_in_W_m2=args.q_in,
+            emissivity=args.emissivity,
+            enable_evaporation=bool(evap_species),
+        ),
+        right_bc=BoundaryCondition(bc_type="adiabatic"),
+        evaporation=EvaporationModel(
+            species=evap_species,
+            ambient_pressure_Pa=args.pressure,
+        ),
+        snapshot_stride=max(1, int(args.t_end / args.dt / 20)),
+    )
+    res = solve_thermal_1d(cfg, props, args.t0)
+    payload = {
+        "property_model": res.property_model_name,
+        "time_scheme": res.time_scheme,
+        "max_temperature_K": round(res.max_temperature_K, 3),
+        "min_temperature_K": round(res.min_temperature_K, 3),
+        "surface_final_K": round(res.final_temperature_K[0], 3),
+        "back_final_K": round(res.final_temperature_K[-1], 3),
+        "delta_stored_energy_J_m2": round(res.delta_stored_energy_J_m2, 2),
+        "cumulative_radiative_loss_left_J_m2": round(res.cumulative_radiative_loss_left_J_m2, 2),
+        "cumulative_evaporative_heat_loss_J_m2": round(res.cumulative_evaporative_heat_loss_J_m2, 2),
+        "cumulative_evaporated_mass_kg_m2": res.cumulative_evaporated_mass_kg_m2,
+        "energy_balance_residual_rel": res.energy_balance_residual_rel,
+        "converged": res.converged,
+        "verification_passed": res.falsification.passed_verification_checks,
+        "software_maturity": res.readiness.software_maturity.value,
+        "physical_hardware_trl": res.readiness.physical_process_hardware_trl,
+        "flags": [f.value for f in res.falsification.flags],
+    }
+    print(json.dumps(payload, indent=2))
+    return 0 if res.falsification.passed_verification_checks else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="phi-luna",
@@ -139,6 +201,21 @@ def main(argv: list[str] | None = None) -> int:
     p_uq.add_argument("--pressure", type=float, default=101_325.0)
     p_uq.add_argument("--samples", type=int, default=24)
 
+    p_th = sub.add_parser("thermal", help="Run Gate 2 1D transient vacuum thermal simulation")
+    p_th.add_argument("--length", type=float, default=0.05)
+    p_th.add_argument("--n-cells", type=int, default=50)
+    p_th.add_argument("--t-end", type=float, default=600.0)
+    p_th.add_argument("--dt", type=float, default=2.0)
+    p_th.add_argument("--scheme", default="crank_nicolson", choices=["crank_nicolson", "backward_euler"])
+    p_th.add_argument("--t0", type=float, default=1400.0)
+    p_th.add_argument("--t-inf", type=float, default=100.0)
+    p_th.add_argument("--q-in", type=float, default=0.0)
+    p_th.add_argument("--density", type=float, default=1500.0)
+    p_th.add_argument("--emissivity", type=float, default=0.90)
+    p_th.add_argument("--pressure", type=float, default=1.0e-6)
+    p_th.add_argument("--volatiles", nargs="*", default=[], choices=sorted(DEFAULT_VOLATILE_SPECIES))
+    p_th.add_argument("--include-sintering", action="store_true")
+
     ns = parser.parse_args(argv)
     if ns.command == "audit-benchmarks":
         return _cmd_audit_benchmarks(ns)
@@ -146,6 +223,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_equilibrium(ns)
     if ns.command == "uq":
         return _cmd_uq(ns)
+    if ns.command == "thermal":
+        return _cmd_thermal(ns)
     return 1
 
 

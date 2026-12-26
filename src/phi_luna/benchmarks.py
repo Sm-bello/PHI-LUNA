@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from phi_luna.energy import compute_three_tier_energy
 from phi_luna.governance import FalsificationReport, evaluate_experimental_falsification
 from phi_luna.regolith import load_reference_regolith
+from phi_luna.thermal.properties import SchreinerRegolithProperties
 from phi_luna.thermo.base import EquilibriumRequest, ThermodynamicBackend
 from phi_luna.thermo.nist_calphad_backend import NistCalphadBackend
 from phi_luna.uq import UQConfig, run_thermochemical_uq
@@ -84,7 +85,7 @@ def evaluate_gate1_benchmark(
             ),
         )
 
-    if spec.gate_target > 1 and not allow_blind_holdout:
+    if spec.gate_target > 2 and not allow_blind_holdout:
         return BenchmarkAuditResult(
             benchmark_id=spec.benchmark_id,
             category=spec.category,
@@ -101,6 +102,44 @@ def evaluate_gate1_benchmark(
     metric = ref["metric"]
     ref_val = float(ref["value"])
     ref_u95 = float(ref["uncertainty_or_tolerance_95"])
+
+    if spec.category == "thermal":
+        import numpy as np
+
+        if metric == "effective_thermal_conductivity_W_m_K":
+            props = SchreinerRegolithProperties(
+                bulk_density_kg_m3=float(inp.get("bulk_density_kg_m3", 1500.0))
+            )
+            t_eval = np.array([float(inp["temperature_K"])], dtype=float)
+            pred = float(props.effective_conductivity_W_m_K(t_eval)[0])
+            p_lo, p_hi = pred - 0.0005, pred + 0.0005
+        else:
+            raise ValueError(f"Unsupported thermal benchmark metric '{metric}'.")
+        abs_err = abs(pred - ref_val)
+        rel_err = 100.0 * abs_err / max(abs(ref_val), 1.0e-12)
+        falsif = evaluate_experimental_falsification(
+            predicted_mean=pred,
+            predicted_lower_95=p_lo,
+            predicted_upper_95=p_hi,
+            measured_value=ref_val,
+            measured_uncertainty_95=ref_u95,
+        )
+        return BenchmarkAuditResult(
+            benchmark_id=spec.benchmark_id,
+            category=spec.category,
+            gate_target=spec.gate_target,
+            split_role=spec.split_role,
+            executed=True,
+            status="FALSIFIED" if falsif.model_falsified else "PASSED",
+            predicted_value=pred,
+            predicted_interval_95=(p_lo, p_hi),
+            reference_value=ref_val,
+            reference_tolerance_or_u95=ref_u95,
+            absolute_error=abs_err,
+            relative_error_pct=rel_err,
+            falsification=falsif,
+            summary=falsif.messages[-1],
+        )
 
     if spec.category == "regolith":
         reg = load_reference_regolith(inp["feedstock_id"])

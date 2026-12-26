@@ -1,0 +1,37 @@
+experiment_id: "LUNA-EXP-005"
+title: "1D Vacuum Porous Lunar Regolith Cooling, Pore Radiation & Volatile Evaporation Comparison"
+gate: 2
+software_version: "0.3.0"
+property_model: "Schreiner_2016_Vacuum_Lunar_Regolith"
+bed:
+  length_m: 0.05
+  n_cells: 60
+  bulk_density_kg_m3: 1500.0
+  emissivity: 0.90
+  initial_temperature_K: 1200.0
+  include_sintering_transition: false
+time_integration:
+  t_end_s: 600.0
+  dt_s: 2.0
+  time_scheme: "crank_nicolson"
+boundary_conditions:
+  left:
+    bc_type: "vacuum_radiation"
+    sink_temperature_K: 100.0
+    external_flux_W_m2: 0.0
+  right:
+    bc_type: "adiabatic"
+cases:
+  - name: "vacuum_radiation_only"
+    ambient_pressure_Pa: 1.0e-6
+    volatiles: []
+  - name: "vacuum_radiation_plus_mg_evap_hard_vac"
+    ambient_pressure_Pa: 1.0e-4
+    volatiles: ["Mg"]
+  - name: "rough_vacuum_200Pa_plus_mg_evap"
+    ambient_pressure_Pa: 200.0
+    volatiles: ["Mg"]
+  - name: "confined_1atm_mg_suppressed"
+    ambient_pressure_Pa: 101325.0
+    volatiles: ["Mg"]
+notes: "Runs purely within the loose Schreiner (2016) validity envelope (100-1500 K). Does not include exothermic reaction coupling (Gate 3) or physical lab validation."

@@ -4,7 +4,7 @@
   "name": "PHI-LUNA: Physics-Based Digital Twin for Lunar Regolith Thermochemical and Metallothermic Processing",
   "codeRepository": "https://github.com/Sm-bello/PHI-LUNA",
   "url": "https://smbello.vercel.app",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": [
     "https://spdx.org/licenses/Apache-2.0",
     "https://spdx.org/licenses/CC-BY-4.0"

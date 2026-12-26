@@ -2,8 +2,8 @@
 ### Physics-Based Digital Twin for Lunar Regolith Thermochemical Processing and In-Situ Resource Utilization
 
 <p align="left">
-  <img src="https://img.shields.io/badge/Version-0.2.0%20(Gate%201)-blue" alt="Release version">
-  <img src="https://img.shields.io/badge/Software%20Maturity-VERIFIED%20(Gate%201%200D%20Thermo)-success" alt="Software maturity">
+  <img src="https://img.shields.io/badge/Version-0.3.0%20(Gate%202)-blue" alt="Release version">
+  <img src="https://img.shields.io/badge/Software%20Maturity-VERIFIED%20(Gates%201%E2%80%932)-success" alt="Software maturity">
   <img src="https://img.shields.io/badge/Hardware%20%2F%20Process%20TRL-TRL%202-orange" alt="Hardware TRL">
   <img src="https://img.shields.io/badge/License-Apache--2.0%20%7C%20CC--BY--4.0-lightgrey" alt="License">
 </p>
@@ -15,26 +15,29 @@
 
 The project investigates whether selected thermite-type or coupled thermochemical reduction pathways can be modelled as candidate processes for lunar in-situ resource utilization (ISRU), metal/cermet extraction, and dispatchable high-grade process heat (including lunar-night thermal energy storage and endothermic ISRU coupling). It combines regolith mineralogical characterization, non-ideal CALPHAD / Gibbs reaction thermodynamics, radiative–conductive vacuum heat-transfer modelling, reduced-gravity ($1/6\,g$) slag–metal separation physics, Monte-Carlo radiation transport, uncertainty quantification, and—where justified—physics-constrained surrogate models.
 
-> **Research & Readiness Status:** Software maturity and physical process/hardware readiness are tracked **strictly separately**. Gate 0 and Gate 1 (`phi_luna` v0.2.0) provide an executable, conservation-verified (`VERIFIED`, Software TRL 3 equivalent) 0D multi-phase thermochemical, three-tier energy accounting, uncertainty quantification, and formal falsification engine. Physical lunar thermite hardware/process readiness remains **TRL 2** until laboratory breadboard testing. Thermodynamic equilibrium ($T_{\mathrm{ad}}$) does **not** prove ignition or sustained vacuum combustion propagation.
+> **Research & Readiness Status:** Software maturity and physical process/hardware readiness are tracked **strictly separately**. Gates 0, 1, and 2 (`phi_luna` v0.3.0) provide verified (`VERIFIED`, Software TRL 3 equivalent) 0D multi-phase thermochemical equilibrium, three-tier energy accounting, 3-source UQ, formal falsification, and an independent 1D transient finite-volume vacuum thermal engine (`Schreiner 2016` + radiation + Hertz–Knudsen evaporation). Physical lunar thermite hardware/process readiness remains **TRL 2** until laboratory breadboard testing.
 
 ---
 
-## Quickstart (Gate 0 + Gate 1 Executable Release)
+## Quickstart (Gate 0–2 Executable Release)
 
 ```bash
 pip install -e ".[dev]"
 
-# 1. Run full conservation, governance, falsification, UQ, and benchmark test suite
+# 1. Run full Gate 1 + Gate 2 verification suite (26 tests: conservation, MMS, analytical, falsification)
 pytest -v
 
-# 2. Execute the independent benchmark registry audit (Gate 1 active; Gate 4 blind-locked)
+# 2. Execute the independent benchmark registry audit (Gates 1-2 active; Gate 4 blind-locked)
 phi-luna audit-benchmarks
 
-# 3. Run multi-phase equilibrium & three-tier energy accounting (theoretical vs retained vs recoverable)
+# 3. Run Gate 1 equilibrium & three-tier energy accounting
 phi-luna equilibrium --feedstock APOLLO_11_10084_HIGH_TI_MARE --reducer Al --fuel-wt-pct 20.0 --pinch-k 400
 
-# 4. Run 3-source Uncertainty Quantification (parameter + calibration + model-form) & Sobol GSA
-phi-luna uq --feedstock JSC_1A_SHAFIROVICH_2011 --reducer Mg --fuel-wt-pct 26.0 --samples 24
+# 4. Run Gate 2 1D transient vacuum thermal simulation with Mg evaporation
+phi-luna thermal --length 0.05 --n-cells 60 --t-end 600 --dt 2.0 --t0 1200 --pressure 1e-4 --volatiles Mg
+
+# 5. Reproduce Gate 2 experiment LUNA-EXP-005 & MMS convergence table
+python experiments/LUNA_EXP_005_thermal_vacuum/run_experiment.py
 ```
 
 ---
@@ -43,6 +46,7 @@ phi-luna uq --feedstock JSC_1A_SHAFIROVICH_2011 --reducer Mg --fuel-wt-pct 26.0 
 
 | Document | Scope & Deliverables |
 |---|---|
+| [`docs/gate2-thermal-engine-report.md`](docs/gate2-thermal-engine-report.md) | Gate 2 (`v0.3.0`) technical report: governing PDE, Schreiner (2016) properties, Hertz–Knudsen evaporation, 1D FVM discretization, exact analytical/MMS convergence tables, and `LUNA-EXP-005` results. |
 | [`docs/state-of-the-art-and-gap-analysis.md`](docs/state-of-the-art-and-gap-analysis.md) | Mare vs. highlands oxide/mineralogy audit ($\mathrm{Fe^{2+}}$ vs. terrestrial $\mathrm{Fe_2O_3}$, amorphous agglutinitic glass), thermodynamic Ellingham/enthalpy hierarchy, NASA/ESA/JAXA/ASI (*ORACLE*, MRE, FFC-Cambridge, CaRD) audit, vacuum & $1/6\,g$ physics gaps, and **P1–P10 criticality-ranked PhD gap table**. |
 | [`docs/multiphysics-simulation-architecture.md`](docs/multiphysics-simulation-architecture.md) | Coupled 5-layer simulation stack (`FactSage FToxid` / `Cantera` / `pycalphad` $\rightarrow$ heterogeneous SHS kinetics & phase-field/VOF Stokes–Marangoni melt coalescence $\rightarrow$ vacuum radiative–conductive porous-bed heat transfer & Knudsen volatilization $\rightarrow$ reactor scale-up & 5-rung terrestrial validation ladder). |
 | [`docs/phd-research-program-and-proposal.md`](docs/phd-research-program-and-proposal.md) | 36-month aerospace engineering doctoral research hierarchy (Years 1–3 RQs, methods, kill criteria, foundational literature), resolution of 7 core PhD research questions, governing PDEs, 8-stage engineering deliverables roadmap, and small-lab feasibility assessment. |
@@ -156,7 +160,7 @@ Software maturity (`PLANNED` $\rightarrow$ `IMPLEMENTED` $\rightarrow$ `VERIFIED
 | **Gate 1 — Three-Tier Energy Ledger** | `phi_luna.energy` | Separates **Theoretical Reaction Energy**, **Retained Thermal Energy**, and **Recoverable Useful Energy** above $T_{\mathrm{pinch}}$ | `VERIFIED` | TRL 2 |
 | **Gate 1 — Three-Source UQ & Sobol GSA** | `phi_luna.uq` | Separates parameter, calibration, and non-ideal vs. ideal model-form uncertainty + Saltelli–Jansen Sobol indices | `VERIFIED` | N/A |
 | **Gate 1–4 — Benchmark Registry** | `phi_luna.benchmarks`, `benchmarks/` | Auditable YAML benchmarks with `REFERENCE_VERIFICATION`, `CALIBRATION_SET`, and locked `BLIND_HOLD_OUT` splits | `VERIFIED` | N/A |
-| **Gate 2 — 1D Vacuum Thermal Engine** | *(Next Gate)* | Finite-volume radiative–conductive porous bed + Knudsen volatile sink + MMS verification | `PLANNED` | TRL 2 |
+| **Gate 2 — 1D Vacuum Thermal Engine** | `phi_luna.thermal`, `experiments/LUNA_EXP_005_thermal_vacuum/` | Finite-volume radiative–conductive porous bed (`Schreiner 2016`), Hertz–Knudsen volatile sink, analytical/MMS/convergence verification | `VERIFIED` (Software TRL 3) | TRL 2 |
 | **Gate 3 — Coupled Kinetics & Calibration** | *(Planned)* | Coupled 1D burn front calibrated on $1\text{ atm }\mathrm{Ar}$ benchmark (`BM_COMB_001`) | `PLANNED` | TRL 2 |
 | **Gate 4 — Independent Blind Validation** | *(Planned)* | Zero-retuning blind evaluation against locked rough-vacuum `<200 Pa` benchmark (`BM_VAC_001`) + sensor schema | `PLANNED` | Preps TRL 3–4 |
 
@@ -363,7 +367,7 @@ If you reference the **PHI-LUNA** research framework, thermochemical screening a
   title        = {{PHI-LUNA: Benchmark-Driven, Uncertainty-Aware Thermochemical Simulation Framework for Lunar Regolith ISRU}},
   year         = {2026},
   publisher    = {Physics Hybrid Integrity Lab (PHI Lab)},
-  version      = {0.2.0},
+  version      = {0.3.0},
   license      = {Apache-2.0},
   url          = {https://github.com/Sm-bello/PHI-LUNA}
 }

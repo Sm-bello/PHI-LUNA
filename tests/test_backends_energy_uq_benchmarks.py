@@ -139,6 +139,6 @@ def test_independent_benchmark_registry_execution_and_blind_lock() -> None:
     assert by_id["BM_REG_001_JSC1A_FERRIC_BIAS"].status == "PASSED"
     assert by_id["BM_THERMO_001_FE2O3_AL_JANAF"].status == "PASSED"
     assert by_id["BM_THERMO_002_JSC1A_MG26_SHAFIROVICH"].status == "PASSED"
-    assert by_id["BM_THERM_001_SCHREINER_2016_VACUUM_KEFF"].status == "DEFERRED_TO_LATER_GATE"
+    assert by_id["BM_THERM_001_SCHREINER_2016_VACUUM_KEFF"].status == "PASSED"
     assert by_id["BM_COMB_001_DELGADO_2013_ARGON_BURN"].status == "DEFERRED_TO_LATER_GATE"
     assert by_id["BM_VAC_001_MACROBBIE_2025_ROUGH_VACUUM"].status == "BLIND_LOCKED"

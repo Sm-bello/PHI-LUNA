@@ -18,7 +18,7 @@ from phi_luna.thermo.nist_calphad_backend import NistCalphadBackend
 from phi_luna.thermo.cantera_backend import CanteraBackend
 from phi_luna.uq import UQConfig, UQReport, run_thermochemical_uq
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
     "__version__",

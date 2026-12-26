@@ -16,11 +16,12 @@ Software maturity (`PLANNED` -> `IMPLEMENTED` -> `VERIFIED` -> `VALIDATED_FOR_DE
 - [x] Three-source Uncertainty Quantification (parameter, calibration, and model-form discrepancy) + Saltelli–Jansen Sobol global sensitivity analysis (`phi_luna.uq`).
 - [x] Independent benchmark registry (`benchmarks/`) reproducing NIST-JANAF and Shafirovich-group JSC-1A + $26\text{ wt\% }\mathrm{Mg}$ adiabatic peak temperature ($1417\,^\circ\text{C} / 1690\text{ K}$) within declared uncertainty while locking Gate 4 rough-vacuum blind hold-out.
 
-## Gate 2 — Thermal Physics Engine (Next)
-- [ ] 1D transient finite-volume porous-bed heat-transfer solver (`phi_luna.thermal`).
-- [ ] Schreiner et al. (2016) solid contact + $T^3$ radiative effective conductivity in vacuum.
-- [ ] Surface Stefan–Boltzmann radiative losses and Hertz–Knudsen volatile evaporation sink.
-- [ ] Analytic limiting-case, mesh-convergence, and Method of Manufactured Solutions (MMS) verification (`BM_THERM_001`).
+## Gate 2 — Thermal Physics Engine (Completed in v0.3.0 — Software Maturity: `VERIFIED`)
+- [x] 1D transient finite-volume porous-bed heat-transfer solver (`phi_luna.thermal`), strictly decoupled from `phi_luna.thermo`.
+- [x] Schreiner et al. (2016) solid contact + $T^3$ radiative effective conductivity and piecewise $c_p(T)$ in vacuum (`BM_THERM_001` **PASSED**).
+- [x] Surface Stefan–Boltzmann radiative losses and Hertz–Knudsen volatile evaporation sink (`Mg, Al, Na, SiO`).
+- [x] Analytic limiting-case, mesh-convergence ($p_x \approx 1.90\text{–}2.01$), time-step convergence (CN $p_t \approx 1.97\text{–}2.00$, BE $p_t \approx 0.99\text{–}1.00$), stiff stability ($\mathrm{Fo} = 250$), and nonlinear MMS verification.
+- [x] Reproducible experiment [`LUNA-EXP-005`](../experiments/LUNA_EXP_005_thermal_vacuum/) and technical report [`docs/gate2-thermal-engine-report.md`](gate2-thermal-engine-report.md).
 
 ## Gate 3 — Coupled Process Model & Calibration
 - [ ] Macro-kinetic heterogeneous SHS reaction module (`phi_luna.kinetics`) coupled to Gate 1 + Gate 2.

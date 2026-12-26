@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use this repository or its thermochemical framework in academic work, please cite the specific release and identify the access date."
 title: "PHI-LUNA: Benchmark-Driven, Uncertainty-Aware Thermochemical Simulation Framework for Lunar Regolith ISRU"
 type: software
-version: "0.2.0"
+version: "0.3.0"
 date-released: "2026-12-26"
 license: Apache-2.0
 authors:
