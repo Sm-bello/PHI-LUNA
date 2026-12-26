@@ -8,7 +8,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from phi_luna.coupling import run_adiabatic_equivalence_check
+from phi_luna.benchmarks import discover_benchmarks, evaluate_gate1_benchmark
+from phi_luna.coupling import run_adiabatic_equivalence_check, run_coupled_adiabatic_fvm_check
 from phi_luna.regolith import load_reference_regolith
 from phi_luna.thermal import (
     BoundaryCondition,
@@ -184,3 +185,178 @@ def test_c4_alcock_piecewise_vapor_pressure_transition_kn_and_bounds() -> None:
     )
     assert env["provenance_label"] == "ILLUSTRATIVE_UNVALIDATED_RANGE"
     assert env["flux_min_kg_m2_s"] < env["flux_nominal_kg_m2_s"] < env["flux_max_kg_m2_s"]
+
+
+def test_c2_through_solve_thermal_1d_and_fails_if_latent_double_counted() -> None:
+    """C2 (1): Run unfitted adiabatic reacting case directly through solve_thermal_1d."""
+    # High-Ti mare (Apollo 11 + 20% Al): verifies zero double counting within +/-10 K
+    ap11 = load_reference_regolith("APOLLO_11_10084_HIGH_TI_MARE")
+    req_mare = EquilibriumRequest(
+        regolith=ap11, reducer="Al", fuel_wt_pct=20.0, initial_temperature_K=298.15
+    )
+    res_mare = run_coupled_adiabatic_fvm_check(
+        req_mare, t_rxn_s=10.0, n_steps=40, n_cells=6, t_grid_step_K=10.0, tolerance_K=10.0
+    )
+    assert res_mare.double_counted_latent_heat_J_kg == 0.0
+    assert res_mare.passed is True
+    assert res_mare.temperature_difference_K <= 10.0
+    assert res_mare.energy_balance_residual_rel < 1.0e-5
+
+    # Highlands (Apollo 16 + 18% Al, T_ad = 1332.9 K, off melting plateau):
+    # Correct enthalpy matches within 0.01 K; double-counting latent heat MUST FAIL (> 50 K drop)!
+    ap16 = load_reference_regolith("APOLLO_16_62231_HIGHLANDS")
+    req_high = EquilibriumRequest(
+        regolith=ap16, reducer="Al", fuel_wt_pct=18.0, initial_temperature_K=298.15
+    )
+    res_ok = run_coupled_adiabatic_fvm_check(
+        req_high, t_rxn_s=10.0, n_steps=40, n_cells=6, t_grid_step_K=10.0, tolerance_K=10.0
+    )
+    assert res_ok.passed is True
+    assert res_ok.temperature_difference_K <= 10.0
+    assert res_ok.energy_balance_residual_rel < 1.0e-5
+
+    res_dup = run_coupled_adiabatic_fvm_check(
+        req_high,
+        t_rxn_s=10.0,
+        n_steps=40,
+        n_cells=6,
+        t_grid_step_K=10.0,
+        tolerance_K=10.0,
+        double_count_latent_heat=True,
+    )
+    assert res_dup.double_counted_latent_heat_J_kg > 50_000.0
+    assert res_dup.passed is False
+    assert res_dup.temperature_difference_K > 10.0
+    assert res_dup.solver_final_T_K < res_dup.gate1_equilibrium_T_K - 10.0
+
+
+def test_solver_uses_composite_pellet_properties_ar_vs_vacuum() -> None:
+    """C1 (2a): solve_thermal_1d executes with CompositePelletProperties and distinguishes Ar vs vac."""
+    pellet_ar = CompositePelletProperties(
+        fuel_species="Mg", fuel_wt_pct=20.0, porosity=0.35, total_pressure_Pa=101_325.0, gas_species="Ar"
+    )
+    pellet_vac = pellet_ar.model_copy(update={"total_pressure_Pa": 0.0})
+    cfg = ThermalSolverConfig(
+        length_m=0.02,
+        n_cells=16,
+        t_end_s=20.0,
+        dt_s=0.5,
+        time_scheme="crank_nicolson",
+        left_bc=BoundaryCondition(bc_type="dirichlet", temperature_K=300.0),
+        right_bc=BoundaryCondition(bc_type="adiabatic"),
+    )
+    res_ar = solve_thermal_1d(cfg, pellet_ar, 1000.0)
+    res_vac = solve_thermal_1d(cfg, pellet_vac, 1000.0)
+
+    assert res_ar.property_model_name == pellet_ar.model_name
+    assert res_ar.falsification.passed_verification_checks is True
+    assert res_vac.falsification.passed_verification_checks is True
+    assert res_ar.energy_balance_residual_rel < 1.0e-5
+    assert res_vac.energy_balance_residual_rel < 1.0e-5
+    # Higher Ar-filled pellet conductivity cools the interior significantly faster than vacuum pellet
+    assert np.mean(res_ar.final_temperature_K) < np.mean(res_vac.final_temperature_K) - 5.0
+
+
+def test_solver_uses_coupled_fuel_inventory_joint_depletion() -> None:
+    """C3 (2b): solve_thermal_1d steps CoupledFuelInventory jointly under reaction + evaporation."""
+    props = CompositePelletProperties(
+        fuel_species="Mg", fuel_wt_pct=20.0, porosity=0.35, total_pressure_Pa=1.0e-4, gas_species="Ar"
+    )
+    mg_sp = DEFAULT_VOLATILE_SPECIES["Mg"].with_inventory(
+        initial_inventory_kg_m2=0.05,
+        surface_vapor_partial_pressure_Pa=0.0,
+        inventory_basis_label="COUPLED_SOLVER_TEST",
+    )
+    cfg = ThermalSolverConfig(
+        length_m=0.01,
+        n_cells=8,
+        t_end_s=10.0,
+        dt_s=0.5,
+        time_scheme="backward_euler",
+        left_bc=BoundaryCondition(
+            bc_type="vacuum_radiation", temperature_K=100.0, emissivity=0.9, enable_evaporation=True
+        ),
+        right_bc=BoundaryCondition(bc_type="adiabatic"),
+        evaporation=EvaporationModel(
+            species=[mg_sp], regime="free_molecular", total_chamber_pressure_Pa=1.0e-4
+        ),
+    )
+
+    # Run A: evaporation only (no chemical reaction consumption)
+    res_evap_only = solve_thermal_1d(cfg, props, 1200.0)
+    assert "Mg" in res_evap_only.coupled_fuel_inventories
+    mb_a = res_evap_only.species_mass_balance["Mg"]
+    assert mb_a.cumulative_reacted_kg_m2 == 0.0
+    assert mb_a.cumulative_evaporated_kg_m2 > 0.0
+    assert abs(mb_a.mass_balance_error_kg_m2) < 1.0e-13
+
+    # Run B: joint evaporation + prescribed reaction consumption (0.008 kg/(m^2*s))
+    res_joint = solve_thermal_1d(
+        cfg,
+        props,
+        1200.0,
+        coupled_reaction_sink_fn=lambda _t, _T: {"Mg": 0.008},
+    )
+    assert res_joint.falsification.passed_verification_checks is True
+    cinv_b = res_joint.coupled_fuel_inventories["Mg"]
+    mb_b = res_joint.species_mass_balance["Mg"]
+    assert cinv_b.depleted is True
+    assert mb_b.depleted is True
+    assert mb_b.cumulative_reacted_kg_m2 > 0.0
+    assert mb_b.cumulative_evaporated_kg_m2 > 0.0
+    # Chemical consumption shrinks free Mg available for evaporation!
+    assert mb_b.cumulative_evaporated_kg_m2 < mb_a.cumulative_evaporated_kg_m2
+    assert abs(mb_b.cumulative_reacted_kg_m2 + mb_b.cumulative_evaporated_kg_m2 - 0.05) < 1.0e-12
+    assert abs(mb_b.mass_balance_error_kg_m2) < 1.0e-13
+
+
+def test_bm_vac_001_unlocked_no_typeerror_and_mock_predictions() -> None:
+    """Fix (3): Unlocked BM_VAC_001 handles null uncertainty bar without TypeError."""
+    by_id = {s.benchmark_id: s for s in discover_benchmarks()}
+    spec = by_id["BM_VAC_001_MACROBBIE_2025_ROUGH_VACUUM"]
+
+    # Default remains locked
+    assert evaluate_gate1_benchmark(spec).status == "BLIND_LOCKED"
+
+    # Unlocked native Gate 1 evaluation: no TypeError, honestly FALSIFIED (~1200 vs 400 J/g)
+    res_native = evaluate_gate1_benchmark(spec, allow_blind_holdout=True)
+    assert res_native.executed is True
+    assert res_native.reference_tolerance_or_u95 is None
+    assert res_native.status == "FALSIFIED"
+
+    # Unlocked mock prediction inside pre-declared limit (420 vs 400 J/g, +/-30 J/g) -> PASSED
+    res_mock_pass = evaluate_gate1_benchmark(
+        spec,
+        allow_blind_holdout=True,
+        external_prediction={
+            "predicted_value": 420.0,
+            "predicted_lower_95": 390.0,
+            "predicted_upper_95": 450.0,
+        },
+    )
+    assert res_mock_pass.status == "PASSED"
+
+    # Unlocked mock prediction outside pre-declared limit (650 vs 400 J/g) -> FALSIFIED
+    res_mock_fail = evaluate_gate1_benchmark(
+        spec,
+        allow_blind_holdout=True,
+        external_prediction={
+            "predicted_value": 650.0,
+            "predicted_lower_95": 610.0,
+            "predicted_upper_95": 690.0,
+        },
+    )
+    assert res_mock_fail.status == "FALSIFIED"
+
+
+def test_all_benchmarks_declare_pre_run_error_limits() -> None:
+    """Fix (4): Every benchmark YAML must declare error limits before running."""
+    specs = discover_benchmarks()
+    assert len(specs) >= 6
+    for spec in specs:
+        ac = spec.acceptance_criteria
+        assert ac, f"{spec.benchmark_id} missing acceptance_criteria"
+        assert "z_critical" in ac
+        assert "max_abs_error" in ac
+        assert "max_rel_error_pct" in ac
+        assert isinstance(ac.get("basis"), str) and len(ac["basis"]) > 10

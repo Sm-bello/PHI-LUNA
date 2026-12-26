@@ -12,5 +12,10 @@ reference_output:
   unit: "dimensionless"
   value: 0.2884
   uncertainty_or_tolerance_95: 0.015
+acceptance_criteria:
+  z_critical: 1.96
+  max_abs_error: 0.001
+  max_rel_error_pct: 0.5
+  basis: "Algebraic oxide-to-atom conversion sanity check; error limits reflect 4-decimal rounding only."
 reproduction_command: "phi-luna audit-benchmarks"
 notes: "Quantifies the ~28.8% Fe3+ atomic fraction in JSC-1A (3.41 wt% Fe2O3 vs 7.57 wt% FeO), contrasting with ~0.0% Fe3+ in authentic Apollo lunar mare soils."

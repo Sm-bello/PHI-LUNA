@@ -14,5 +14,10 @@ reference_output:
   unit: "W/(m*K)"
   value: 0.0022
   uncertainty_or_tolerance_95: 0.0010
+acceptance_criteria:
+  z_critical: 1.96
+  max_abs_error: 0.0010
+  max_rel_error_pct: 45.45
+  basis: "Derived directly from the stated +/-0.0010 W/(m*K) reference tolerance (0.0010/0.0022 = 45.45%)."
 reproduction_command: "phi-luna audit-benchmarks"
 notes: "Registered Gate 2 thermal-engine benchmark for solid contact + T^3 radiative conductivity in vacuum."

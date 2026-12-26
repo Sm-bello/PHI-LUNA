@@ -39,6 +39,11 @@ reference_output:
   uncertainty_or_tolerance_95: null
   condition: "DSC-TGA in argon (Netzsch STA 449 F1, RT to 1200 C at 20 C/min, 200 mL/min Ar; NOT vacuum combustion). Paper reports '~400 J/g' in Abstract/Section 3.3/Section 4; exact Table 2 values (p. 4) for 20% Mg are 355 (0 h), 384 (2 h), 398 (5 h), 405 (10 h) J/g. No uncertainty bar is reported in the paper."
   source_location: "Abstract (p. 1), Section 2.2 (p. 3), Table 2 (p. 4), Section 3.1.3 (pp. 4-5), Fig. 4 (p. 6)"
+acceptance_criteria:
+  z_critical: 1.96
+  max_abs_error: 140.0
+  max_rel_error_pct: 35.0
+  basis: "Pre-declared error limit for DSC-TGA Ar ~400 J/g (no uncertainty bar reported in paper); flags major equilibrium-vs-slow-heating discrepancy. Vacuum burn speeds (Table 4) carry +/-0.2 mm/s (max_abs_error: 0.6 mm/s)."
 held_out_targets:
   dsc_tga_argon_table2_p4:
     atmosphere: "Ar (200 mL/min), slow heating 20 C/min to 1200 C"

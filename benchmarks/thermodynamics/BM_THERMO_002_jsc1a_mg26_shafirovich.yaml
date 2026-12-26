@@ -17,5 +17,10 @@ reference_output:
   unit: "K"
   value: 1690.15
   uncertainty_or_tolerance_95: 65.0
+acceptance_criteria:
+  z_critical: 1.96
+  max_abs_error: 75.0
+  max_rel_error_pct: 5.0
+  basis: "Cross-model comparison (THERMO pure-crystalline oxide basis vs mineral-assemblage basis); informational only."
 reproduction_command: "phi-luna uq --feedstock JSC_1A_SHAFIROVICH_2011 --reducer Mg --fuel-wt-pct 26.0"
 notes: "Shafirovich group thermodynamic equilibrium calculation (THERMO pure-crystalline oxide basis) reports maximum adiabatic temperature of 1417 C (1690.15 K) at 26 wt% Mg + JSC-1A near the Si / silicate melting plateau."

@@ -452,6 +452,7 @@ class SpeciesMassBalance(BaseModel):
     species_name: str
     inventory_basis_label: str
     initial_inventory_kg_m2: float | None
+    cumulative_reacted_kg_m2: float = 0.0
     cumulative_evaporated_kg_m2: float
     remaining_inventory_kg_m2: float | None
     mass_balance_error_kg_m2: float

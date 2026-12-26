@@ -18,8 +18,76 @@ import numpy as np
 from pydantic import BaseModel, Field
 
 from phi_luna.constants import T_REF_K
+from phi_luna.thermal import (
+    BoundaryCondition,
+    EvaporationModel,
+    ThermalPropertyModel,
+    ThermalSolverConfig,
+    solve_thermal_1d,
+)
 from phi_luna.thermo.base import EquilibriumRequest, EquilibriumResult, ThermodynamicBackend
 from phi_luna.thermo.nist_calphad_backend import NistCalphadBackend
+
+
+class Gate1EnthalpyProperties(ThermalPropertyModel):
+    """Tabulated Gate 1 product enthalpy model for zero-double-counting FVM coupling (C2).
+
+    Implements `specific_enthalpy_J_kg(T)` so `solve_thermal_1d` conserves enthalpy identically
+    across sharp first-order melting/phase-change latent-heat plateaus without double counting
+    sensible Delta c_p or fusion enthalpy.
+    """
+
+    def __init__(
+        self,
+        t_grid_K: np.ndarray,
+        h_grid_J_kg: np.ndarray,
+        rho_kg_m3: float = 1500.0,
+        k_W_m_K: float = 0.25,
+    ) -> None:
+        self._t = np.asarray(t_grid_K, dtype=float)
+        self._h = np.asarray(h_grid_J_kg, dtype=float)
+        self._cp = np.maximum(np.gradient(self._h, self._t), 100.0)
+        self._rho = float(rho_kg_m3)
+        self._k = float(k_W_m_K)
+
+    @property
+    def model_name(self) -> str:
+        return "Gate1_Tabulated_Product_Enthalpy_C2"
+
+    @property
+    def valid_temp_range_K(self) -> tuple[float, float]:
+        return (float(self._t[0]), float(self._t[-1]))
+
+    def density_kg_m3(self, T: np.ndarray) -> np.ndarray:
+        return np.full_like(np.asarray(T, dtype=float), self._rho, dtype=float)
+
+    def specific_enthalpy_J_kg(self, T: np.ndarray) -> np.ndarray:
+        t_arr = np.asarray(T, dtype=float)
+        return np.interp(t_arr, self._t, self._h)
+
+    def specific_heat_J_kg_K(self, T: np.ndarray) -> np.ndarray:
+        t_arr = np.asarray(T, dtype=float)
+        return np.interp(t_arr, self._t, self._cp)
+
+    def conductive_conductivity_W_m_K(self, T: np.ndarray) -> np.ndarray:
+        return np.full_like(np.asarray(T, dtype=float), self._k, dtype=float)
+
+    def radiative_conductivity_W_m_K(self, T: np.ndarray) -> np.ndarray:
+        return np.zeros_like(np.asarray(T, dtype=float), dtype=float)
+
+
+class CoupledFvmEquivalenceResult(BaseModel):
+    """Verification record running C2 directly through `solve_thermal_1d`."""
+
+    gate1_equilibrium_T_K: float
+    solver_final_T_K: float
+    temperature_difference_K: float
+    double_counted_latent_heat_J_kg: float
+    energy_balance_residual_rel: float
+    tolerance_K: float
+    passed: bool
+    times_s: list[float] = Field(default_factory=list)
+    mean_temperature_trajectory_K: list[float] = Field(default_factory=list)
 
 
 class AdiabaticEquivalenceResult(BaseModel):
@@ -181,4 +249,115 @@ def run_adiabatic_equivalence_check(
         passed=bool(passed),
         eta_trajectory=[float(e) for e in eta_grid],
         temperature_trajectory_K=t_traj,
+    )
+
+
+def estimate_phase_change_latent_heat_J_kg(
+    t_grid_K: np.ndarray, h_grid_J_kg: np.ndarray, t_low_K: float, t_high_K: float
+) -> float:
+    """Estimate total first-order latent heat steps inside [t_low_K, t_high_K] from H_prod(T)."""
+    mask = (t_grid_K >= t_low_K) & (t_grid_K <= t_high_K)
+    ts = t_grid_K[mask]
+    hs = h_grid_J_kg[mask]
+    if len(ts) < 4:
+        return 0.0
+    dt = np.diff(ts)
+    dh = np.diff(hs)
+    cp_loc = dh / np.maximum(dt, 1.0e-9)
+    cp_baseline = float(np.median(cp_loc))
+    # Any local step whose apparent cp exceeds 1.5x median represents latent heat of transformation
+    latent_excess = np.where(cp_loc > 1.5 * cp_baseline, dh - cp_baseline * dt, 0.0)
+    return float(np.sum(np.maximum(0.0, latent_excess)))
+
+
+def run_coupled_adiabatic_fvm_check(
+    request: EquilibriumRequest,
+    *,
+    backend: ThermodynamicBackend | None = None,
+    t_rxn_s: float = 10.0,
+    n_steps: int = 40,
+    n_cells: int = 6,
+    length_m: float = 0.01,
+    rho_kg_m3: float = 1500.0,
+    t_grid_step_K: float = 10.0,
+    tolerance_K: float = 10.0,
+    double_count_latent_heat: bool = False,
+    extra_latent_sink_J_kg: float | None = None,
+) -> CoupledFvmEquivalenceResult:
+    """Run C2 directly through `solve_thermal_1d` with a prescribed, unfitted conversion rate.
+
+    Setup:
+    - Adiabatic left and right BCs, zero evaporation (strictly isolated reacting bed).
+    - Prescribed constant conversion rate `d_eta/dt = 1 / t_rxn_s` (NO fitted kinetics!).
+    - Volumetric heat source:
+          q_rxn''' = rho_0 * (H_react(T_0) - H_prod(T_0)) / t_rxn_s
+      which equals `rho_0 * (-Delta_r H^0_298) / t_rxn_s` at `T_0 = 298.15 K`.
+    - Product enthalpy table `Gate1EnthalpyProperties` carries exact sensible `c_p(T)` and
+      all first-order melting latent heats inside `H_prod(T)`.
+    - When `double_count_latent_heat=True`, the latent heat already inside `H_prod(T)` is
+      subtracted a second time from `q_rxn'''`, proving the test FAILS (`|T_end - T_ad| > 10 K`)
+      if latent heat is ever double counted.
+    """
+    engine = backend or NistCalphadBackend()
+    eq_req = request.model_copy(update={"mode": "adiabatic_HP"})
+    eq_res = engine.solve_equilibrium(eq_req)
+    t_gate1 = eq_res.equilibrium_temperature_K
+    t0 = float(request.initial_temperature_K)
+
+    # Tabulate Gate 1 H_prod(T) tightly around [min(T0, 250), max(T_ad + 150, 2200)]
+    t_lo = max(200.0, min(t0, T_REF_K) - 20.0)
+    t_hi = min(3490.0, max(t_gate1 + 150.0, 2200.0))
+    t_grid = np.arange(t_lo, t_hi + 0.5 * t_grid_step_K, t_grid_step_K, dtype=float)
+    h_grid = np.array(
+        [_solve_product_enthalpy(engine, eq_req, float(tv)) for tv in t_grid], dtype=float
+    )
+
+    h_react_t0 = eq_res.initial_enthalpy_J_per_kg_batch
+    h_prod_t0 = _solve_product_enthalpy(engine, eq_req, t0)
+    q_rxn_total_J_kg = h_react_t0 - h_prod_t0
+
+    if double_count_latent_heat:
+        l_dup = (
+            float(extra_latent_sink_J_kg)
+            if extra_latent_sink_J_kg is not None
+            else estimate_phase_change_latent_heat_J_kg(t_grid, h_grid, t0, t_gate1)
+        )
+    else:
+        l_dup = 0.0
+
+    # Prescribed, unfitted uniform conversion rate d_eta/dt = 1 / t_rxn_s over [0, t_rxn_s]
+    q_vol_const = rho_kg_m3 * (q_rxn_total_J_kg - l_dup) / t_rxn_s
+
+    def _source_fn(x: np.ndarray, _t: float, _T: np.ndarray) -> np.ndarray:
+        return np.full_like(x, q_vol_const, dtype=float)
+
+    props = Gate1EnthalpyProperties(t_grid, h_grid, rho_kg_m3=rho_kg_m3)
+    cfg = ThermalSolverConfig(
+        length_m=length_m,
+        n_cells=n_cells,
+        t_end_s=t_rxn_s,
+        dt_s=t_rxn_s / float(n_steps),
+        time_scheme="crank_nicolson",
+        left_bc=BoundaryCondition(bc_type="adiabatic"),
+        right_bc=BoundaryCondition(bc_type="adiabatic"),
+        evaporation=EvaporationModel(species=[]),
+        newton_tol_K=1.0e-7,
+        max_newton_iter=40,
+        snapshot_stride=max(1, n_steps // 10),
+    )
+    th_res = solve_thermal_1d(cfg, props, t0, source_fn=_source_fn)
+    t_final = float(np.mean(th_res.final_temperature_K))
+    diff_K = abs(t_final - t_gate1)
+    passed = (diff_K <= tolerance_K) and th_res.falsification.passed_verification_checks
+
+    return CoupledFvmEquivalenceResult(
+        gate1_equilibrium_T_K=float(t_gate1),
+        solver_final_T_K=t_final,
+        temperature_difference_K=float(diff_K),
+        double_counted_latent_heat_J_kg=float(l_dup),
+        energy_balance_residual_rel=float(th_res.energy_balance_residual_rel),
+        tolerance_K=float(tolerance_K),
+        passed=bool(passed),
+        times_s=th_res.times_s,
+        mean_temperature_trajectory_K=[float(np.mean(row)) for row in th_res.temperature_history_K],
     )

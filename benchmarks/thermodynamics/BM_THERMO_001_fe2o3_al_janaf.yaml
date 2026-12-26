@@ -18,5 +18,10 @@ reference_output:
   unit: "MJ/kg_batch"
   value: 3.9855
   uncertainty_or_tolerance_95: 0.025
+acceptance_criteria:
+  z_critical: 1.96
+  max_abs_error: 0.01
+  max_rel_error_pct: 0.5
+  basis: "Exact NIST-JANAF stoichiometric reaction enthalpy identity; limits cover mass-fraction rounding."
 reproduction_command: "phi-luna audit-benchmarks"
 notes: "Exact stoichiometric iron(III) aluminothermite verification (-851.5 kJ / 0.21365 kg = 3.9855 MJ/kg)."

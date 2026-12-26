@@ -32,10 +32,15 @@ def _cmd_audit_benchmarks(_args: argparse.Namespace) -> int:
         res = evaluate_gate1_benchmark(spec, backend=backend)
         if res.executed and res.predicted_value is not None and res.reference_value is not None:
             lo, hi = res.predicted_interval_95 or (res.predicted_value, res.predicted_value)
+            tol_str = (
+                f"{res.reference_tolerance_or_u95:6.3f}"
+                if res.reference_tolerance_or_u95 is not None
+                else "  None"
+            )
             print(
                 f"[{res.status:7s}] {res.benchmark_id:34s} | "
                 f"pred={res.predicted_value:8.3f} [{lo:8.3f}, {hi:8.3f}] vs "
-                f"ref={res.reference_value:8.3f} +/- {res.reference_tolerance_or_u95:6.3f}"
+                f"ref={res.reference_value:8.3f} +/- {tol_str}"
             )
             if res.status == "FALSIFIED":
                 any_falsified = True

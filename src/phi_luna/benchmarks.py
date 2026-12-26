@@ -30,6 +30,13 @@ class BenchmarkSpec(BaseModel):
     doi: str = ""
     input_spec: dict[str, Any]
     reference_output: dict[str, Any]
+    acceptance_criteria: dict[str, Any] = Field(
+        default_factory=dict,
+        description=(
+            "Pre-declared error limits (max_abs_error, max_rel_error_pct, z_critical, basis) "
+            "fixed before executing the benchmark."
+        ),
+    )
     reproduction_command: str
     notes: str = ""
 
@@ -64,13 +71,34 @@ def discover_benchmarks(benchmarks_dir: Path | None = None) -> list[BenchmarkSpe
     return specs
 
 
+def _extract_acceptance_kwargs(spec: BenchmarkSpec) -> dict[str, Any]:
+    ac = spec.acceptance_criteria or {}
+    return {
+        "z_critical": float(ac.get("z_critical", 1.96)),
+        "max_abs_error": float(ac["max_abs_error"]) if ac.get("max_abs_error") is not None else None,
+        "max_rel_error_pct": (
+            float(ac["max_rel_error_pct"]) if ac.get("max_rel_error_pct") is not None else None
+        ),
+    }
+
+
 def evaluate_gate1_benchmark(
     spec: BenchmarkSpec,
     backend: ThermodynamicBackend | None = None,
     *,
     allow_blind_holdout: bool = False,
+    external_prediction: dict[str, Any] | None = None,
 ) -> BenchmarkAuditResult:
-    """Execute a Gate 1 benchmark (or enforce blind hold-out / gate deferral rules)."""
+    """Execute a benchmark (enforcing blind hold-out / gate deferral & pre-declared error limits).
+
+    Handles `reference_output.uncertainty_or_tolerance_95: null` cleanly (e.g., BM_VAC_001 Ar
+    DSC-TGA ~400 J/g where no uncertainty bar is reported in MacRobbie et al., 2025) by evaluating
+    against pre-declared `acceptance_criteria` (`max_abs_error` / `max_rel_error_pct`).
+
+    Optional `external_prediction` dict (`predicted_value`, optional `predicted_lower_95`,
+    `predicted_upper_95`) enables testing unlocked held-out benchmarks (Gate 4) without
+    fabricating a physics prediction or fitting parameters.
+    """
     if spec.split_role == "BLIND_HOLD_OUT" and not allow_blind_holdout:
         return BenchmarkAuditResult(
             benchmark_id=spec.benchmark_id,
@@ -80,7 +108,7 @@ def evaluate_gate1_benchmark(
             executed=False,
             status="BLIND_LOCKED",
             summary=(
-                f"Locked blind validation benchmark reserved for Gate {spec.gate_target}; "
+                f"Locked held-out benchmark reserved for Gate {spec.gate_target}; "
                 "excluded from Gate 1-3 development/calibration."
             ),
         )
@@ -101,7 +129,41 @@ def evaluate_gate1_benchmark(
     ref = spec.reference_output
     metric = ref["metric"]
     ref_val = float(ref["value"])
-    ref_u95 = float(ref["uncertainty_or_tolerance_95"])
+    raw_u95 = ref.get("uncertainty_or_tolerance_95")
+    ref_u95: float | None = float(raw_u95) if raw_u95 is not None else None
+    ref_u95_eff = ref_u95 if ref_u95 is not None else 0.0
+    ac_kwargs = _extract_acceptance_kwargs(spec)
+
+    if external_prediction is not None:
+        pred = float(external_prediction["predicted_value"])
+        p_lo = float(external_prediction.get("predicted_lower_95", pred))
+        p_hi = float(external_prediction.get("predicted_upper_95", pred))
+        abs_err = abs(pred - ref_val)
+        rel_err = 100.0 * abs_err / max(abs(ref_val), 1.0e-12)
+        falsif = evaluate_experimental_falsification(
+            predicted_mean=pred,
+            predicted_lower_95=p_lo,
+            predicted_upper_95=p_hi,
+            measured_value=ref_val,
+            measured_uncertainty_95=ref_u95_eff,
+            **ac_kwargs,
+        )
+        return BenchmarkAuditResult(
+            benchmark_id=spec.benchmark_id,
+            category=spec.category,
+            gate_target=spec.gate_target,
+            split_role=spec.split_role,
+            executed=True,
+            status="FALSIFIED" if falsif.model_falsified else "PASSED",
+            predicted_value=pred,
+            predicted_interval_95=(p_lo, p_hi),
+            reference_value=ref_val,
+            reference_tolerance_or_u95=ref_u95,
+            absolute_error=abs_err,
+            relative_error_pct=rel_err,
+            falsification=falsif,
+            summary=falsif.messages[-1],
+        )
 
     if spec.category == "thermal":
         import numpy as np
@@ -122,7 +184,8 @@ def evaluate_gate1_benchmark(
             predicted_lower_95=p_lo,
             predicted_upper_95=p_hi,
             measured_value=ref_val,
-            measured_uncertainty_95=ref_u95,
+            measured_uncertainty_95=ref_u95_eff,
+            **ac_kwargs,
         )
         return BenchmarkAuditResult(
             benchmark_id=spec.benchmark_id,
@@ -156,7 +219,8 @@ def evaluate_gate1_benchmark(
             predicted_lower_95=pred - 1.0e-6,
             predicted_upper_95=pred + 1.0e-6,
             measured_value=ref_val,
-            measured_uncertainty_95=ref_u95,
+            measured_uncertainty_95=ref_u95_eff,
+            **ac_kwargs,
         )
         return BenchmarkAuditResult(
             benchmark_id=spec.benchmark_id,
@@ -175,7 +239,7 @@ def evaluate_gate1_benchmark(
             summary=falsif.messages[-1],
         )
 
-    # Thermodynamic equilibrium / energy benchmarks
+    # Thermodynamic / vacuum energy benchmarks
     if "custom_reactant_masses_kg" in inp:
         req = EquilibriumRequest(
             custom_reactant_masses_kg=inp["custom_reactant_masses_kg"],
@@ -216,6 +280,15 @@ def evaluate_gate1_benchmark(
             eng = compute_three_tier_energy(engine, req, res)
             pred = eng.theoretical_reaction_energy_MJ_per_kg_batch
             p_lo, p_hi = pred * 0.92, pred * 1.08
+        elif metric in ("dsc_argon_energy_release_J_per_g", "measured_reaction_heat_MJ_per_kg_batch"):
+            res = engine.solve_equilibrium(req)
+            eng = compute_three_tier_energy(engine, req, res)
+            if metric == "dsc_argon_energy_release_J_per_g":
+                # Retained thermal energy converted to J/g (1 MJ/kg == 1000 J/g); NOT fitted to DSC!
+                pred = eng.retained_thermal_energy_MJ_per_kg_batch * 1000.0
+            else:
+                pred = eng.retained_thermal_energy_MJ_per_kg_batch
+            p_lo, p_hi = pred * 0.90, pred * 1.10
         else:
             raise ValueError(f"Unsupported metric '{metric}'.")
         res = engine.solve_equilibrium(req)
@@ -225,8 +298,9 @@ def evaluate_gate1_benchmark(
         predicted_lower_95=p_lo,
         predicted_upper_95=p_hi,
         measured_value=ref_val,
-        measured_uncertainty_95=ref_u95,
+        measured_uncertainty_95=ref_u95_eff,
         existing_report=res.falsification,
+        **ac_kwargs,
     )
     abs_err = abs(pred - ref_val)
     rel_err = 100.0 * abs_err / max(abs(ref_val), 1.0e-12)

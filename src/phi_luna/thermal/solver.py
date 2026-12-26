@@ -35,7 +35,11 @@ from phi_luna.governance import (
     ModelMaturity,
     ReadinessAssessment,
 )
-from phi_luna.thermal.evaporation import EvaporationModel, SpeciesMassBalance
+from phi_luna.thermal.evaporation import (
+    CoupledFuelInventory,
+    EvaporationModel,
+    SpeciesMassBalance,
+)
 from phi_luna.thermal.properties import SchreinerRegolithProperties, ThermalPropertyModel
 
 
@@ -105,6 +109,7 @@ class ThermalResult(BaseModel):
     cumulative_evaporative_heat_loss_J_m2: float
     cumulative_evaporated_mass_kg_m2: float
     species_mass_balance: dict[str, SpeciesMassBalance]
+    coupled_fuel_inventories: dict[str, CoupledFuelInventory] = Field(default_factory=dict)
     energy_balance_error_J_m2: float
     energy_balance_residual_rel: float
     max_newton_iterations_used: int
@@ -223,35 +228,62 @@ def _boundary_flux_inward(
     eps = bc.emissivity
     h_half = k_cell / (0.5 * dx)
 
-    t_s_val = max(T_cell, 50.0)
-    for _ in range(14):
-        t_pos = max(t_s_val, 20.0)
+    def _skin_residual(t_val: float) -> tuple[float, float, float, float, np.ndarray]:
+        t_pos = max(t_val, 1.0)
         q_rad = eps * STEFAN_BOLTZMANN_W_M2_K4 * (t_pos**4 - t_inf**4)
-        _, q_evap, _ = (
-            _capped_surface_species_fluxes(t_pos, evap, surf_caps_kg_m2_s)
-            if bc.enable_evaporation
-            else (zeros_sp, 0.0, 0.0)
-        )
-        f_s = h_half * (t_pos - T_cell) + q_rad + q_evap - q_ext
-        if abs(f_s) <= 1.0e-7 * (1.0 + abs(q_ext) + abs(q_rad) + abs(q_evap)):
-            break
-        dt_eps = max(1.0e-4, 1.0e-6 * t_pos)
-        tp = t_pos + dt_eps
-        q_rad_p = eps * STEFAN_BOLTZMANN_W_M2_K4 * (tp**4 - t_inf**4)
-        _, q_evap_p, _ = (
-            _capped_surface_species_fluxes(tp, evap, surf_caps_kg_m2_s)
-            if bc.enable_evaporation
-            else (zeros_sp, 0.0, 0.0)
-        )
-        df_s = (h_half * (tp - T_cell) + q_rad_p + q_evap_p - q_ext - f_s) / dt_eps
-        step = -f_s / max(df_s, h_half)
-        t_s_val = max(20.0, t_pos + max(-150.0, min(150.0, step)))
+        if bc.enable_evaporation:
+            j_sp_loc, q_evap_loc, j_tot_loc = _capped_surface_species_fluxes(
+                t_pos, evap, surf_caps_kg_m2_s
+            )
+        else:
+            j_sp_loc, q_evap_loc, j_tot_loc = zeros_sp, 0.0, 0.0
+        f_val = h_half * (t_pos - T_cell) + q_rad + q_evap_loc - q_ext
+        return f_val, q_rad, q_evap_loc, j_tot_loc, j_sp_loc
 
-    q_rad_out = eps * STEFAN_BOLTZMANN_W_M2_K4 * (t_s_val**4 - t_inf**4)
-    if bc.enable_evaporation:
-        j_sp, q_evap_out, j_tot = _capped_surface_species_fluxes(t_s_val, evap, surf_caps_kg_m2_s)
+    # f_s(T_s) is strictly monotonically increasing in T_s (linear + T^4 + monotone non-decreasing q_evap).
+    # Bracket and solve via safeguarded Newton-bisection so it NEVER stalls or jumps across cap kinks.
+    t_lo_b = 1.0
+    t_hi_b = max(T_cell, t_inf, 50.0)
+    f_lo_b = _skin_residual(t_lo_b)[0]
+    f_hi_b = _skin_residual(t_hi_b)[0]
+    for _ in range(12):
+        if f_hi_b >= 0.0:
+            break
+        t_hi_b = t_hi_b * 2.0 + 100.0
+        f_hi_b = _skin_residual(t_hi_b)[0]
+    for _ in range(12):
+        if f_lo_b <= 0.0:
+            break
+        t_lo_b = max(0.1, t_lo_b * 0.5)
+        f_lo_b = _skin_residual(t_lo_b)[0]
+
+    t_s_val = 0.5 * (t_lo_b + t_hi_b)
+    if f_lo_b >= 0.0:
+        t_s_val = t_lo_b
+    elif f_hi_b <= 0.0:
+        t_s_val = t_hi_b
     else:
-        j_sp, q_evap_out, j_tot = zeros_sp, 0.0, 0.0
+        for _ in range(60):
+            f_s, q_rad_s, q_evap_s, _, _ = _skin_residual(t_s_val)
+            if abs(f_s) <= 1.0e-8 * (1.0 + abs(q_ext) + abs(q_rad_s) + abs(q_evap_s)) or (
+                t_hi_b - t_lo_b <= 1.0e-7 * max(1.0, t_s_val)
+            ):
+                break
+            if f_s < 0.0:
+                t_lo_b = t_s_val
+            else:
+                t_hi_b = t_s_val
+            dt_eps = max(1.0e-5, 1.0e-6 * t_s_val)
+            f_p = _skin_residual(t_s_val + dt_eps)[0]
+            df_s = (f_p - f_s) / dt_eps
+            if df_s > 0.0:
+                t_cand = t_s_val - f_s / df_s
+                if t_lo_b < t_cand < t_hi_b:
+                    t_s_val = t_cand
+                    continue
+            t_s_val = 0.5 * (t_lo_b + t_hi_b)
+
+    _, q_rad_out, q_evap_out, j_tot, j_sp = _skin_residual(t_s_val)
     q_in = q_ext - q_rad_out - q_evap_out
     return float(q_in), float(q_rad_out), float(q_evap_out), float(j_tot), float(t_s_val), j_sp
 
@@ -332,12 +364,20 @@ def _cell_heat_capacity_J_m3_K(T: np.ndarray, props: ThermalPropertyModel) -> np
 def _stored_energy_J_m2(
     T: np.ndarray, dx: float, props: ThermalPropertyModel, T_ref_K: float = 0.0
 ) -> float:
-    """Integrate sensible internal energy using piecewise-split composite Simpson quadrature.
+    """Integrate internal energy using exact enthalpy hook (when provided) or Simpson quadrature.
 
     Splits the integration interval [T_ref_K, T_i] at known Cp(T) transition knots
     (335 K and 365 K for Schreiner's Hemingway/Stebbins blend) so the result is
     reference-datum independent to < 1e-10 relative error.
     """
+    t_all = np.asarray(T, dtype=float)
+    if hasattr(props, "specific_enthalpy_J_kg"):
+        h_fn = getattr(props, "specific_enthalpy_J_kg")
+        rho = props.density_kg_m3(t_all)
+        h_t = np.asarray(h_fn(t_all), dtype=float)
+        h_ref = float(np.asarray(h_fn(np.array([T_ref_K], dtype=float)), dtype=float)[0])
+        return float(np.sum(rho * (h_t - h_ref)) * dx)
+
     n_seg = 64  # even number of subintervals per smooth segment (< 5e-8 rel error across Stebbins 1/T^2)
     w = np.ones(n_seg + 1, dtype=float)
     w[1:-1:2] = 4.0
@@ -345,8 +385,7 @@ def _stored_energy_J_m2(
     xi = np.linspace(0.0, 1.0, n_seg + 1)[:, None]
 
     # Breakpoints spanning the entire temperature range plus piecewise Cp blend knots
-    t_all = np.asarray(T, dtype=float)
-    knots = (335.0, 365.0)
+    knots = tuple(getattr(props, "integration_knots_K", (335.0, 365.0)))
     t_lo = float(min(T_ref_K, float(np.min(t_all))))
     t_hi = float(max(T_ref_K, float(np.max(t_all))))
     edges = sorted({t_lo, t_hi, *(k for k in knots if t_lo < k < t_hi)})
@@ -376,6 +415,7 @@ def solve_thermal_1d(
     initial_temperature_K: float | np.ndarray | Callable[[np.ndarray], np.ndarray],
     *,
     source_fn: Callable[[np.ndarray, float, np.ndarray], np.ndarray] | None = None,
+    coupled_reaction_sink_fn: Callable[[float, np.ndarray], dict[str, float]] | None = None,
     left_dirichlet_fn: Callable[[float], float] | None = None,
     right_dirichlet_fn: Callable[[float], float] | None = None,
     left_flux_fn: Callable[[float, float], float] | None = None,
@@ -454,8 +494,22 @@ def solve_thermal_1d(
         init_total_m2[j] = tot if fin else math.inf
 
     cum_evap_sp = np.zeros(n_sp, dtype=float)
+    cum_rxn_sp = np.zeros(n_sp, dtype=float)
     depletion_time_sp: list[float | None] = [None] * n_sp
     boiling_flag_sp = [False] * n_sp
+
+    # Instantiate CoupledFuelInventory for every finite-inventory volatile species (C3)
+    coupled_inventories: dict[str, CoupledFuelInventory] = {
+        sp.name: CoupledFuelInventory(
+            species_name=sp.name,
+            initial_fuel_kg_m2=float(init_total_m2[j]),
+            remaining_fuel_kg_m2=float(init_total_m2[j]),
+        )
+        for j, sp in enumerate(config.evaporation.species)
+        if sp_has_finite_total[j]
+    }
+    has_enthalpy_hook = hasattr(props, "specific_enthalpy_J_kg")
+    h_hook_fn = getattr(props, "specific_enthalpy_J_kg", None)
 
     n_steps = max(1, int(math.ceil(config.t_end_s / config.dt_s - 1.0e-12)))
     t_curr = 0.0
@@ -496,6 +550,15 @@ def solve_thermal_1d(
         if dt <= 0.0:
             break
 
+        # Evaluate optional chemical reaction fuel consumption rate [kg/(m^2*s)] (C3)
+        rxn_rates_dict = (
+            coupled_reaction_sink_fn(t_curr, T) if coupled_reaction_sink_fn is not None else {}
+        )
+        rxn_rates_vec = np.array(
+            [max(0.0, float(rxn_rates_dict.get(sp.name, 0.0))) for sp in config.evaporation.species],
+            dtype=float,
+        )
+
         # Cap old-state fluxes against remaining inventory / dt first
         caps_old_l = rem_surf_l / dt
         caps_old_r = rem_surf_r / dt
@@ -518,20 +581,77 @@ def solve_thermal_1d(
             right_flux_fn,
         )
 
-        # Exact theta-weighted per-species cap for new state:
-        #   dt * (theta * J_new + (1 - theta) * J_old) <= rem_old
-        caps_new_l = np.maximum(0.0, (rem_surf_l / dt - (1.0 - theta) * ld_old[5]) / theta)
-        caps_new_r = np.maximum(0.0, (rem_surf_r / dt - (1.0 - theta) * rd_old[5]) / theta)
-        caps_new_v = np.maximum(0.0, (rem_vol_cell / dt - (1.0 - theta) * rv_old) / theta)
+        # Exact theta-weighted per-species cap for new state reserving joint reaction sink (C3):
+        #   dt * (theta * J_new + (1 - theta) * J_old) + rxn_rate * dt <= rem_old
+        rxn_l_share = np.zeros(n_sp, dtype=float)
+        rxn_r_share = np.zeros(n_sp, dtype=float)
+        rxn_v_share = np.zeros((n_sp, n), dtype=float)
+        for j in range(n_sp):
+            if rxn_rates_vec[j] > 0.0 and sp_has_finite_total[j]:
+                rem_tot_j = (
+                    (rem_surf_l[j] if surf_l_active else 0.0)
+                    + (rem_surf_r[j] if surf_r_active else 0.0)
+                    + (float(np.sum(rem_vol_cell[j]) * dx) if vol_active else 0.0)
+                )
+                if rem_tot_j > 0.0:
+                    dm_rxn_req = min(rxn_rates_vec[j] * dt, rem_tot_j)
+                    frac_l = (rem_surf_l[j] / rem_tot_j) if surf_l_active else 0.0
+                    frac_r = (rem_surf_r[j] / rem_tot_j) if surf_r_active else 0.0
+                    frac_v = ((rem_vol_cell[j] * dx) / rem_tot_j) if vol_active else np.zeros(n)
+                    rxn_l_share[j] = dm_rxn_req * frac_l
+                    rxn_r_share[j] = dm_rxn_req * frac_r
+                    if vol_active and dx > 0.0:
+                        rxn_v_share[j] = (dm_rxn_req * frac_v) / dx
+
+        caps_new_l = np.maximum(
+            0.0, ((rem_surf_l - rxn_l_share) / dt - (1.0 - theta) * ld_old[5]) / theta
+        )
+        caps_new_r = np.maximum(
+            0.0, ((rem_surf_r - rxn_r_share) / dt - (1.0 - theta) * rd_old[5]) / theta
+        )
+        caps_new_v = np.maximum(
+            0.0, ((rem_vol_cell - rxn_v_share) / dt - (1.0 - theta) * rv_old) / theta
+        )
+
+        # Also clamp old-state flux contribution if rxn share consumed the remainder
+        if np.any(rxn_rates_vec > 0.0):
+            caps_old_l_eff = np.maximum(0.0, (rem_surf_l - rxn_l_share) / dt)
+            caps_old_r_eff = np.maximum(0.0, (rem_surf_r - rxn_r_share) / dt)
+            caps_old_v_eff = np.maximum(0.0, (rem_vol_cell - rxn_v_share) / dt)
+            f_old, ld_old, rd_old, rv_old, qev_old = _spatial_operator_W_m3(
+                T,
+                t_curr,
+                dx,
+                x_centers,
+                props,
+                config,
+                caps_old_l_eff,
+                caps_old_r_eff,
+                caps_old_v_eff,
+                source_fn,
+                left_dirichlet_fn,
+                right_dirichlet_fn,
+                left_flux_fn,
+                right_flux_fn,
+            )
 
         T_new = T.copy()
         step_conv = False
         iters_used = 0
 
+        def _storage_term(t_cand: np.ndarray) -> np.ndarray:
+            if has_enthalpy_hook and h_hook_fn is not None:
+                rho_m = props.density_kg_m3(0.5 * (T + t_cand))
+                return rho_m * (
+                    np.asarray(h_hook_fn(t_cand), dtype=float)
+                    - np.asarray(h_hook_fn(T), dtype=float)
+                ) / dt
+            c_mid_loc = _cell_heat_capacity_J_m3_K(0.5 * (T + t_cand), props)
+            return c_mid_loc * (t_cand - T) / dt
+
         for it in range(1, config.max_newton_iter + 1):
             iters_used = it
-            T_mid = 0.5 * (T + T_new)
-            c_mid = _cell_heat_capacity_J_m3_K(T_mid, props)
+            c_mid = _cell_heat_capacity_J_m3_K(0.5 * (T + T_new), props)
             f_new, _, _, _, _ = _spatial_operator_W_m3(
                 T_new,
                 t_next,
@@ -548,7 +668,7 @@ def solve_thermal_1d(
                 left_flux_fn,
                 right_flux_fn,
             )
-            res = c_mid * (T_new - T) / dt - theta * f_new - (1.0 - theta) * f_old
+            res = _storage_term(T_new) - theta * f_new - (1.0 - theta) * f_old
             scale_res = np.maximum(c_mid / dt, 1.0)
             max_dT_est = float(np.max(np.abs(res / scale_res)))
             if not np.all(np.isfinite(res)):
@@ -566,8 +686,6 @@ def solve_thermal_1d(
                 eps = np.maximum(1.0e-5, 1.0e-6 * np.abs(T_new[idx]))
                 T_p = T_new.copy()
                 T_p[idx] += eps
-                T_mid_p = 0.5 * (T + T_p)
-                c_mid_p = _cell_heat_capacity_J_m3_K(T_mid_p, props)
                 f_p, _, _, _, _ = _spatial_operator_W_m3(
                     T_p,
                     t_next,
@@ -584,7 +702,7 @@ def solve_thermal_1d(
                     left_flux_fn,
                     right_flux_fn,
                 )
-                res_p = c_mid_p * (T_p - T) / dt - theta * f_p - (1.0 - theta) * f_old
+                res_p = _storage_term(T_p) - theta * f_p - (1.0 - theta) * f_old
                 dres = res_p - res
                 for j, e_j in zip(idx, eps):
                     diag[j] = dres[j] / e_j
@@ -610,9 +728,41 @@ def solve_thermal_1d(
                 for j in neg_idx:
                     if T_new[j] + alpha * dT[j] <= 10.0:
                         alpha = min(alpha, max(0.05, 0.8 * (T_new[j] - 10.0) / (-dT[j])))
-            T_new = np.maximum(10.0, T_new + alpha * dT)
 
-            if max_step < config.newton_tol_K and max_dT_est < config.newton_tol_K * 10.0:
+            # Backtracking line search to guarantee monotone convergence across sharp phase-change
+            # enthalpy kinks and evaporation-depletion flux corners.
+            res_norm = float(np.linalg.norm(res / scale_res))
+            accepted = False
+            T_trial = T_new
+            for _ in range(8):
+                T_cand = np.maximum(10.0, T_new + alpha * dT)
+                f_cand, _, _, _, _ = _spatial_operator_W_m3(
+                    T_cand,
+                    t_next,
+                    dx,
+                    x_centers,
+                    props,
+                    config,
+                    caps_new_l,
+                    caps_new_r,
+                    caps_new_v,
+                    source_fn,
+                    left_dirichlet_fn,
+                    right_dirichlet_fn,
+                    left_flux_fn,
+                    right_flux_fn,
+                )
+                res_cand = _storage_term(T_cand) - theta * f_cand - (1.0 - theta) * f_old
+                if np.all(np.isfinite(res_cand)) and float(np.linalg.norm(res_cand / scale_res)) <= (
+                    res_norm * (1.0 + 1.0e-9) + 1.0e-12
+                ):
+                    T_trial = T_cand
+                    accepted = True
+                    break
+                alpha *= 0.5
+            T_new = T_trial if accepted else np.maximum(10.0, T_new + alpha * dT)
+
+            if alpha * max_step < config.newton_tol_K and max_dT_est < config.newton_tol_K * 10.0:
                 step_conv = True
                 break
 
@@ -659,25 +809,27 @@ def solve_thermal_1d(
         dm_v_cell = dt * (theta * rv_new + (1.0 - theta) * rv_old)
 
         for j, sp in enumerate(config.evaporation.species):
-            if surf_l_active and math.isfinite(rem_surf_l[j]):
-                rem_surf_l[j] = max(0.0, rem_surf_l[j] - dm_l[j])
-            if surf_r_active and math.isfinite(rem_surf_r[j]):
-                rem_surf_r[j] = max(0.0, rem_surf_r[j] - dm_r[j])
-            if vol_active and np.all(np.isfinite(rem_vol_cell[j])):
-                rem_vol_cell[j] = np.maximum(0.0, rem_vol_cell[j] - dm_v_cell[j])
-
-            dm_sp_tot = float(dm_l[j] + dm_r[j] + np.sum(dm_v_cell[j]) * dx)
-            cum_evap_sp[j] += dm_sp_tot
-            cum_evap_m += dm_sp_tot
-
-            rem_tot_j = (
-                (rem_surf_l[j] if surf_l_active else 0.0)
-                + (rem_surf_r[j] if surf_r_active else 0.0)
-                + (float(np.sum(rem_vol_cell[j]) * dx) if vol_active else 0.0)
-            )
-            if sp_has_finite_total[j] and rem_tot_j <= 1.0e-15 * max(init_total_m2[j], 1.0e-12):
-                if depletion_time_sp[j] is None:
+            dm_evap_sp = float(dm_l[j] + dm_r[j] + np.sum(dm_v_cell[j]) * dx)
+            if sp_has_finite_total[j]:
+                r_act, e_act = coupled_inventories[sp.name].step(
+                    dt_s=dt,
+                    reaction_rate_kg_m2_s=float(rxn_rates_vec[j]),
+                    evaporation_rate_kg_m2_s=dm_evap_sp / dt,
+                )
+                if surf_l_active and math.isfinite(rem_surf_l[j]):
+                    rem_surf_l[j] = max(0.0, rem_surf_l[j] - dm_l[j] - rxn_l_share[j])
+                if surf_r_active and math.isfinite(rem_surf_r[j]):
+                    rem_surf_r[j] = max(0.0, rem_surf_r[j] - dm_r[j] - rxn_r_share[j])
+                if vol_active and np.all(np.isfinite(rem_vol_cell[j])):
+                    rem_vol_cell[j] = np.maximum(0.0, rem_vol_cell[j] - dm_v_cell[j] - rxn_v_share[j])
+                cum_rxn_sp[j] += r_act
+                cum_evap_sp[j] += e_act
+                cum_evap_m += e_act
+                if coupled_inventories[sp.name].depleted and depletion_time_sp[j] is None:
                     depletion_time_sp[j] = float(t_next)
+            else:
+                cum_evap_sp[j] += dm_evap_sp
+                cum_evap_m += dm_evap_sp
 
             if sp.boiling_regime_exceeded(T_new, config.evaporation.total_chamber_pressure_Pa):
                 boiling_flag_sp[j] = True
@@ -714,22 +866,24 @@ def solve_thermal_1d(
     mass_violation = False
     for j, sp in enumerate(config.evaporation.species):
         if sp_has_finite_total[j]:
-            rem_j = (
-                (rem_surf_l[j] if surf_l_active else 0.0)
-                + (rem_surf_r[j] if surf_r_active else 0.0)
-                + (float(np.sum(rem_vol_cell[j]) * dx) if vol_active else 0.0)
-            )
-            mb_err = init_total_m2[j] - cum_evap_sp[j] - rem_j
-            if abs(mb_err) > 1.0e-12 * max(init_total_m2[j], 1.0e-12) or cum_evap_sp[j] > init_total_m2[j] + 1.0e-14:
+            cinv = coupled_inventories[sp.name]
+            rem_j = cinv.remaining_fuel_kg_m2
+            mb_err = cinv.mass_balance_error_kg_m2
+            if (
+                abs(mb_err) > 1.0e-12 * max(init_total_m2[j], 1.0e-12)
+                or (cinv.cumulative_evaporated_kg_m2 + cinv.cumulative_reacted_kg_m2)
+                > init_total_m2[j] + 1.0e-14
+            ):
                 mass_violation = True
             species_balances[sp.name] = SpeciesMassBalance(
                 species_name=sp.name,
                 inventory_basis_label=sp.inventory_basis_label,
                 initial_inventory_kg_m2=float(init_total_m2[j]),
-                cumulative_evaporated_kg_m2=float(cum_evap_sp[j]),
+                cumulative_reacted_kg_m2=float(cinv.cumulative_reacted_kg_m2),
+                cumulative_evaporated_kg_m2=float(cinv.cumulative_evaporated_kg_m2),
                 remaining_inventory_kg_m2=float(rem_j),
                 mass_balance_error_kg_m2=float(mb_err),
-                depleted=(rem_j <= 1.0e-15 * max(init_total_m2[j], 1.0e-12)),
+                depleted=cinv.depleted,
                 depletion_time_s=depletion_time_sp[j],
                 boiling_regime_exceeded=boiling_flag_sp[j],
                 vapor_pressure_extrapolated=sp.vapor_pressure_extrapolated(
@@ -845,6 +999,7 @@ def solve_thermal_1d(
         cumulative_evaporative_heat_loss_J_m2=float(cum_evap_q),
         cumulative_evaporated_mass_kg_m2=float(cum_evap_m),
         species_mass_balance=species_balances,
+        coupled_fuel_inventories=coupled_inventories,
         energy_balance_error_J_m2=float(energy_err),
         energy_balance_residual_rel=float(energy_res_rel),
         max_newton_iterations_used=max_iters_seen,
