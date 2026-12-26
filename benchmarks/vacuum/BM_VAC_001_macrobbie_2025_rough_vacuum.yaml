@@ -17,4 +17,4 @@ reference_output:
   value: 0.40
   uncertainty_or_tolerance_95: 0.12
 reproduction_command: "phi-luna audit-benchmarks"
-notes: "LOCKED BLIND HOLD-OUT FOR GATE 4. Demonstrates partial conversion / volatile losses (~400 J/g = 0.40 MJ/kg measured vs ~1.4 MJ/kg theoretical equilibrium release); must NOT be used for parameter fitting in Gates 1-3."
+notes: "UNVERIFIED_SOURCE (Gate 2.2 audit, docs/benchmark-registry-audit.md). Full text is paywalled on ScienceDirect and has NOT been inspected in this repository. External bibliographic snippets indicate MacRobbie et al. (2025) used JSC-1A (NOT LMS-1) and report DSC-TGA / argon flow measurements alongside combustion tests; the 0.40 MJ/kg (400 J/g) heat, +/- 0.12 MJ/kg uncertainty, 150 Pa pressure, and exact page/figure/table remain UNVERIFIED_SOURCE. Primary Gate 2.2 classification: HELD_OUT_VALIDATION (INFORMATIONAL_ONLY) — reserved out-of-calibration for Gate 4, NOT genuinely blind because the target value is already known to the development team. Do NOT alter numeric reference values until archival full text is retrieved and audited."
