@@ -153,3 +153,22 @@ compositions:
       MgO: 1.60
       CaO: 12.80
       Na2O: 2.90
+
+  JSC_1A_MACROBBIE_2025:
+    name: "JSC-1A Lunar Mare Simulant (MacRobbie et al. 2025 Table 1 Basis)"
+    terrain_type: "simulant_mare_low_ti"
+    is_simulant: true
+    source_citation: "MacRobbie, C. J., Wang, A., Hickey, J.-P., & Wen, J. Z. (2025). Fuel, 382, 133722, Table 1 (p. 2), citing Sibille & Carpenter (2006)."
+    doi: "10.1016/j.fuel.2024.133722"
+    glass_mass_fraction: 0.49
+    vitrification_enthalpy_J_per_kg_glass: 220000.0
+    notes: "Major 8 oxides sum to 97.24 wt%; minor Cr2O3 (0.04), MnO (0.18), K2O (0.82), and P2O5 (0.66) total 1.70 wt% (full Table 1 sum = 98.94 wt%) and are omitted from the 8-oxide solver basis while preserved here in notes. Contains terrestrial Fe3+ (3.44 wt% Fe2O3 vs 7.35 wt% FeO)."
+    oxides_wt_pct:
+      SiO2: 47.71
+      TiO2: 1.59
+      Al2O3: 15.02
+      Fe2O3: 3.44
+      FeO: 7.35
+      MgO: 9.01
+      CaO: 10.42
+      Na2O: 2.70

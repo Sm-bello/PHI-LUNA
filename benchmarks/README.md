@@ -13,10 +13,22 @@ benchmarks/
 
 ## Split Discipline
 
-Each YAML benchmark declares a strict `split_role`:
-- `REFERENCE_VERIFICATION`: Fundamental thermochemical or analytical verification cases (Gate 1–2).
-- `CALIBRATION_SET`: Designated dataset permitted for fitting macro-kinetic parameters (Gate 3).
-- `BLIND_HOLD_OUT`: Locked out-of-sample experimental dataset excluded from Gate 1–3 development and calibration; evaluated without parameter re-tuning in Gate 4. If prediction intervals miss the measured range, `phi_luna.governance` flags `MODEL_FALSIFIED`.
+Each YAML benchmark declares a YAML `split_role` used by the runner:
+- `REFERENCE_VERIFICATION`: Active Gate 1–2 checks (note: self-encoded checks are classified as `SANITY_CHECK` or `ANALYTICAL_VERIFICATION`, not experimental validation).
+- `CALIBRATION_SET`: Designated dataset permitted for fitting macro-kinetic parameters (Gate 3) once full-paper provenance is verified.
+- `BLIND_HOLD_OUT`: Runner lock flag keeping a dataset out of Gate 1–3 development and calibration. **Terminology note (Gate 2.2 Audit):** a published dataset whose target value is already known to the development team is **`HELD_OUT_VALIDATION`**, *not* genuinely blind validation.
+
+## Gate 2.2 Primary Classification Taxonomy
+
+See [`docs/benchmark-registry-audit.md`](../docs/benchmark-registry-audit.md) for the authoritative classification and acceptance-criteria audit across all 6 registered benchmarks:
+- `ANALYTICAL_VERIFICATION` — Exact analytical / stoichiometric identity check.
+- `NUMERICAL_VERIFICATION` — Convergence, MMS, or solver-accuracy check (unit/pytest suite).
+- `SANITY_CHECK` — Self-consistency check evaluating inputs already encoded in the repo.
+- `CROSS_MODEL_COMPARISON` — Comparison against another computational model (NOT experimental validation).
+- `EXPERIMENTAL_VALIDATION` — Comparison against verified independent laboratory measurements.
+- `HELD_OUT_VALIDATION` — Excluded from calibration, evaluated without retuning (known to team ≠ genuinely blind).
+
+Values lacking full-paper verification are marked `UNVERIFIED_SOURCE`. Benchmarks without an empirically defended pass/fail threshold are flagged `INFORMATIONAL_ONLY`.
 
 Run all active benchmarks with:
 ```bash

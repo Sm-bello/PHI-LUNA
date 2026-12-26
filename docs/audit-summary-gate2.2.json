@@ -1,0 +1,146 @@
+{
+  "schema_version": "1.0.0",
+  "mission": "PHI-LUNA Mission 005 — Gate 2.2 Independent Evidence and Thermodynamic Integrity Audit",
+  "document_id": "PHI-LUNA-DOC-AUD-009",
+  "audit_branch": "audit/gate2.2-independent-evidence",
+  "baseline_commit_sha": "9868a69996965135c0c6e0ec34198559bb97060b",
+  "immutable_release_tag": "v0.3.0",
+  "immutable_release_commit_sha": "441858e7f13c5443baae87fe08a8ecff2d362ada",
+  "verdict": "GATE_3_NOT_READY",
+  "environment": {
+    "python_version": "3.14.4",
+    "os": "Microsoft Windows NT 10.0.26300.0"
+  },
+  "verification_run": {
+    "pytest_command": "pytest -v",
+    "pytest_passed": 31,
+    "pytest_failed": 0,
+    "pytest_skipped": 0,
+    "pytest_warnings": 1,
+    "ci_runs": [
+      {"id": 51998136290, "head_sha": "9868a69996965135c0c6e0ec34198559bb97060b", "conclusion": "success"},
+      {"id": 51995832342, "head_sha": "73e2e4a594be12e12191e341f7b2287f1872c8a7", "conclusion": "success"},
+      {"id": 51992073324, "head_sha": "441858e7f13c5443baae87fe08a8ecff2d362ada", "conclusion": "success"},
+      {"id": 51990460744, "head_sha": "ad9409c3401a22693715c72ddb98a462cd1a7439", "conclusion": "success"}
+    ]
+  },
+  "readiness_separation": {
+    "software_correctness": "PASS",
+    "numerical_verification": "PASS_GATE_2_1_SCOPE",
+    "thermodynamic_consistency": "PARTIAL_DEFECTS_OPEN",
+    "cross_model_comparison": "INFORMATIONAL_ONLY",
+    "experimental_agreement": "NOT_YET_DEMONSTRATED",
+    "physical_process_hardware_trl": 2
+  },
+  "benchmarks": [
+    {
+      "benchmark_id": "BM_REG_001_JSC1A_FERRIC_BIAS",
+      "split_role": "REFERENCE_VERIFICATION",
+      "primary_classification": "SANITY_CHECK",
+      "source_status": "CITED_SELF_ENCODED",
+      "acceptance_integrity": "INFORMATIONAL_ONLY",
+      "runner_status": "PASSED",
+      "predicted": 0.288424,
+      "reference": 0.2884,
+      "reference_tol_95": 0.015
+    },
+    {
+      "benchmark_id": "BM_THERMO_001_FE2O3_AL_JANAF",
+      "split_role": "REFERENCE_VERIFICATION",
+      "primary_classification": "ANALYTICAL_VERIFICATION",
+      "source_status": "CITED_SELF_ENCODED",
+      "acceptance_integrity": "ANALYTICAL_IDENTITY",
+      "runner_status": "PASSED",
+      "predicted": 3.985259,
+      "reference": 3.9855,
+      "reference_tol_95": 0.025
+    },
+    {
+      "benchmark_id": "BM_THERMO_002_JSC1A_MG26_SHAFIROVICH",
+      "split_role": "REFERENCE_VERIFICATION",
+      "primary_classification": "CROSS_MODEL_COMPARISON",
+      "source_status": "SECONDARY_CITATION_UNVERIFIED_TABLE",
+      "acceptance_integrity": "INFORMATIONAL_ONLY",
+      "runner_status": "PASSED",
+      "predicted": 1730.3042,
+      "predicted_ci95": [1691.84, 1770.67],
+      "model_form_discrepancy_abs_K": 0.0,
+      "reference": 1690.15,
+      "reference_tol_95": 65.0,
+      "notes": "Reference value falls outside predicted 95% CI; passes only via overlap with +/-65 K tolerance."
+    },
+    {
+      "benchmark_id": "BM_THERM_001_SCHREINER_2016_VACUUM_KEFF",
+      "split_role": "REFERENCE_VERIFICATION",
+      "primary_classification": "SANITY_CHECK",
+      "source_status": "CITED_TABLE_UNVERIFIED",
+      "acceptance_integrity": "INFORMATIONAL_ONLY",
+      "runner_status": "PASSED",
+      "predicted": 0.003026,
+      "reference": 0.0022,
+      "reference_tol_95": 0.0010,
+      "relative_error_pct": 37.55,
+      "discrepancy_sigma": 1.448
+    },
+    {
+      "benchmark_id": "BM_COMB_001_DELGADO_2013_ARGON_BURN",
+      "split_role": "CALIBRATION_SET",
+      "primary_classification": "EXPERIMENTAL_VALIDATION",
+      "source_status": "UNVERIFIED_SOURCE",
+      "acceptance_integrity": "INFORMATIONAL_ONLY",
+      "runner_status": "DEFERRED_TO_LATER_GATE",
+      "reference": 1.8,
+      "reference_tol_95": 0.5
+    },
+    {
+      "benchmark_id": "BM_VAC_001_MACROBBIE_2025_ROUGH_VACUUM",
+      "split_role": "BLIND_HOLD_OUT",
+      "primary_classification": "HELD_OUT_VALIDATION",
+      "source_status": "VERIFIED_FULL_TEXT_PDF",
+      "acceptance_integrity": "HELD_OUT_TARGETS_WITH_TABLE4_ERROR_BARS",
+      "runner_status": "BLIND_LOCKED",
+      "feedstock_id": "JSC_1A_MACROBBIE_2025",
+      "pressure_condition": "<200 Pa residual air (one test at 80 Pa)",
+      "dsc_argon_energy_release_J_g": 400.0,
+      "dsc_argon_uncertainty_reported": false,
+      "vacuum_burn_speeds_mm_s": {
+        "mg_20_bm_5h_optical": {"value": 2.3, "uncertainty": 0.2, "source": "Table 4 (p. 7)"},
+        "mg_20_bm_5h_thermal_vertical": {"value": 2.4, "uncertainty": 0.2, "source": "Table 4 (p. 7); Sec. 3.2.4 (p. 9)"},
+        "mg_20_bm_5h_spinning_wave": {"value": 6.4, "uncertainty": null, "source": "Sec. 3.2.4 (p. 9); Fig. 8D"},
+        "mg_20_bm_10h_optical": {"value": 2.8, "uncertainty": 0.2, "source": "Table 4 (p. 7)"}
+      },
+      "notes": "Verified from open-access Fuel 382 (2025) 133722 PDF. Corrected LMS-1 -> JSC-1A, labeled ~400 J/g as Ar DSC-TGA, removed unsupported +/-0.12 bar, added vacuum burn speeds & ignition outcomes. Not genuinely blind."
+    }
+  ],
+  "thermodynamic_phase_audit": {
+    "molten_slag_empty_up_to_K": 2300,
+    "single_component_only_above_K": 2500,
+    "single_component_species": "Al2O3(slag)",
+    "misrouted_liquid_endmembers_in_solid_phase": 16,
+    "slag_interaction_params_count": 11,
+    "alloy_interaction_params_count": 8,
+    "interaction_params_provenance": "ILLUSTRATIVE_ASSUMPTION",
+    "model_form_dT_bm_thermo_002_K": 0.0,
+    "model_form_dT_apollo11_al20_K": 0.0,
+    "recommendation": "NARROW_NON_IDEAL_SLAG_CLAIM"
+  },
+  "mission_004_conditions": {
+    "C1": "FAIL",
+    "C2": "NOT_DEMONSTRATED",
+    "C3": "FAIL",
+    "C4": "FAIL",
+    "C5": "FAIL"
+  },
+  "defects": [
+    {"id": "G22-C1", "severity": "CRITICAL", "wp": "WP4", "summary": "molten_slag empty up to 2300 K; 16 liquid minerals in solid_phase; no incipient slag seed"},
+    {"id": "G22-C2", "severity": "CRITICAL", "wp": "WP4", "summary": "All 19 slag/alloy pairwise interaction parameters lack traceable citations (ILLUSTRATIVE_ASSUMPTION)"},
+    {"id": "G22-C3", "severity": "RESOLVED", "wp": "WP1", "summary": "BM_VAC_001 verified from open-access Fuel 382 (2025) 133722 PDF: JSC-1A, <200 Pa, ~400 J/g Ar DSC-TGA (+/-0.12 removed), vacuum burn speeds & ignition outcomes added"},
+    {"id": "G22-C4", "severity": "CRITICAL", "wp": "WP1", "summary": "BM_COMB_001 1.8 +/- 0.5 mm/s UNVERIFIED_SOURCE; missing geometry/porosity/PSD/ignition"},
+    {"id": "G22-H1", "severity": "HIGH", "wp": "WP3", "summary": "Interval-overlap falsification allows up to 2.772 sigma discrepancy to pass silently"},
+    {"id": "G22-H2", "severity": "HIGH", "wp": "WP2", "summary": "No active benchmarks are experimental validation; held-out mislabeled as genuinely blind"},
+    {"id": "G22-H3", "severity": "HIGH", "wp": "WP5", "summary": "Mission 004 conditions C1-C5 remain open"},
+    {"id": "G22-M1", "severity": "MODERATE", "wp": "WP4", "summary": "uq.py silently reports model_form_discrepancy_abs = 0.0 K on realistic burns"},
+    {"id": "G22-M2", "severity": "MODERATE", "wp": "WP3", "summary": "Hardcoded non-propagated benchmark tolerances"},
+    {"id": "G22-L1", "severity": "LOW", "wp": "WP1/WP2", "summary": "README/docs terminology drift on blind vs held-out and subregular slag"}
+  ]
+}

@@ -18,4 +18,4 @@ reference_output:
   value: 1.8
   uncertainty_or_tolerance_95: 0.5
 reproduction_command: "phi-luna audit-benchmarks"
-notes: "Designated Gate 3 macro-kinetic calibration dataset (1 atm Ar). Strictly separated from Gate 4 rough-vacuum blind hold-out."
+notes: "UNVERIFIED_SOURCE (Gate 2.2 audit, docs/benchmark-registry-audit.md). Full text is paywalled on ScienceDirect and has NOT been inspected in this repository. The 1.8 mm/s burn speed and +/- 0.5 mm/s uncertainty remain UNVERIFIED_SOURCE pending full-paper extraction of exact page/figure/table, pellet diameter/height, compaction pressure/green porosity, Mg PSD, ignition power/duration, exact Ar pressure, and thermocouple error. Primary Gate 2.2 classification: EXPERIMENTAL_VALIDATION (CALIBRATION_SET / INFORMATIONAL_ONLY pending full-paper extraction). Do NOT calibrate Gate 3 kinetics against this record until source extraction closes."
