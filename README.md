@@ -8,6 +8,9 @@
   <img src="https://img.shields.io/badge/Organization-PHI%20Lab-111111" alt="PHI Lab">
 </p>
 
+<img width="1408" height="640" alt="Screenshot 2026-12-26 173545" src="https://github.com/user-attachments/assets/bd016f0b-381f-4d60-997a-d1cee2744ace" />
+
+
 **PHI-LUNA** is a research and engineering initiative focused on developing a physics-based computational framework for assessing thermochemical material extraction and heat-generation pathways using lunar regolith—specifically investigating **aluminothermic and magnesiothermic (thermite / geothermite / self-propagating high-temperature synthesis, SHS) reactions** across lunar mare, highlands, and beneficiated ilmenite ($\mathrm{FeTiO_3}$) feedstocks.
 
 The project investigates whether selected thermite-type or coupled thermochemical reduction pathways can be modelled as candidate processes for lunar in-situ resource utilization (ISRU), metal/cermet extraction, and dispatchable high-grade process heat (including lunar-night thermal energy storage and endothermic ISRU coupling). It combines regolith mineralogical characterization, non-ideal CALPHAD / Gibbs reaction thermodynamics, radiative–conductive vacuum heat-transfer modelling, reduced-gravity ($1/6\,g$) slag–metal separation physics, Monte-Carlo radiation transport, uncertainty quantification, and—where justified—physics-constrained surrogate models.
