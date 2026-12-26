@@ -1,17 +1,19 @@
-"""1D transient cell-centered finite-volume thermal solver for porous lunar regolith beds.
+"""1D transient cell-centered finite-volume thermal solver (Gate 2.1 audited).
 
 Governing PDE (SI units throughout):
-    rho(T) * c_p(T) * dT/dt = d/dx [ k_eff(T) * dT/dx ] + q_src'''(x, t) - q_evap'''(T, P_amb)
+    rho(T) * c_p(T) * dT/dt = d/dx [ k_eff(T) * dT/dx ] + q_src'''(x, t) - sum_j q_evap,j'''(T)
 
-Discretization:
-- Uniform cell-centered finite-volume grid of N cells over x in [0, L] (dx = L / N).
-- Harmonic-mean face conductivity k_{i+1/2} = 2*k_i*k_{i+1} / (k_i + k_{i+1}) ensuring
-  exact heat-flux continuity across sharp conductivity gradients.
-- Theta-method implicit time integration:
-    theta = 0.5 : Crank-Nicolson (2nd-order accurate in time & space)
-    theta = 1.0 : Backward Euler (1st-order accurate, unconditionally positive/monotone)
-- Exact Newton-Raphson nonlinear solve per step with O(N) Thomas tridiagonal solver.
-- Discrete cumulative energy-balance ledger integrated with the exact same theta weighting.
+Separate radiation mechanisms (zero double counting):
+- Internal bed pore-scale radiative conductivity k_rad(T) = B_rad * T^3 enters ONLY the
+  harmonic-mean interior face conduction flux -k_eff * dT/dx.
+- External surface vacuum radiation eps * sigma * (T_s^4 - T_inf^4) enters ONLY the single
+  boundary skin energy balance at exposed `vacuum_radiation` boundaries.
+
+Finite volatile-inventory accounting:
+- Per-species surface [kg/m^2] and cell-wise volumetric [kg/m^3] inventories are tracked
+  strictly across time steps. Step-level flux caps ensure cumulative evaporation NEVER
+  exceeds available mass, and both mass flux and latent-heat sink shut off identically
+  to zero upon depletion.
 
 Governance note:
 - Passing analytical, MMS, and conservation tests promotes software maturity at most to
@@ -33,8 +35,8 @@ from phi_luna.governance import (
     ModelMaturity,
     ReadinessAssessment,
 )
-from phi_luna.thermal.evaporation import EvaporationModel
-from phi_luna.thermal.properties import ThermalPropertyModel
+from phi_luna.thermal.evaporation import EvaporationModel, SpeciesMassBalance
+from phi_luna.thermal.properties import SchreinerRegolithProperties, ThermalPropertyModel
 
 
 class BoundaryCondition(BaseModel):
@@ -58,7 +60,7 @@ class BoundaryCondition(BaseModel):
     )
     enable_evaporation: bool = Field(
         default=False,
-        description="Apply Hertz-Knudsen surface evaporative mass/latent-heat loss at this boundary.",
+        description="Apply finite-inventory evaporative mass/latent-heat loss at this boundary.",
     )
 
 
@@ -80,7 +82,7 @@ class ThermalSolverConfig(BaseModel):
 
 
 class ThermalResult(BaseModel):
-    """Complete SI-typed output, cumulative energy ledger, and governance report."""
+    """Complete SI-typed output, cumulative energy ledger, per-species mass ledger, and governance."""
 
     property_model_name: str
     time_scheme: str
@@ -88,6 +90,8 @@ class ThermalResult(BaseModel):
     times_s: list[float]
     temperature_history_K: list[list[float]]
     final_temperature_K: list[float]
+    surface_temperature_left_K: float
+    surface_temperature_right_K: float
     max_temperature_K: float
     min_temperature_K: float
     initial_stored_energy_J_m2: float
@@ -100,6 +104,7 @@ class ThermalResult(BaseModel):
     cumulative_radiative_loss_right_J_m2: float
     cumulative_evaporative_heat_loss_J_m2: float
     cumulative_evaporated_mass_kg_m2: float
+    species_mass_balance: dict[str, SpeciesMassBalance]
     energy_balance_error_J_m2: float
     energy_balance_residual_rel: float
     max_newton_iterations_used: int
@@ -111,7 +116,7 @@ class ThermalResult(BaseModel):
 def _solve_tridiagonal(
     lower: np.ndarray, diag: np.ndarray, upper: np.ndarray, rhs: np.ndarray
 ) -> np.ndarray:
-    """Exact O(N) Thomas algorithm for strictly/weakly diagonally dominant tridiagonal systems."""
+    """Exact O(N) Thomas algorithm for tridiagonal linear systems."""
     n = len(diag)
     c_p = np.zeros(n, dtype=float)
     d_p = np.zeros(n, dtype=float)
@@ -133,6 +138,56 @@ def _solve_tridiagonal(
     return x
 
 
+def _capped_surface_species_fluxes(
+    T_s: float,
+    evap: EvaporationModel,
+    caps_kg_m2_s: np.ndarray | None,
+) -> tuple[np.ndarray, float, float]:
+    """Return (per-species flux [kg/(m^2*s)], total latent flux [W/m^2], total mass flux [kg/(m^2*s)])."""
+    n_sp = len(evap.species)
+    if n_sp == 0:
+        return np.zeros(0, dtype=float), 0.0, 0.0
+    j_arr = np.zeros(n_sp, dtype=float)
+    q_ev = 0.0
+    for idx, sp in enumerate(evap.species):
+        j_raw = float(evap.species_flux_kg_m2_s(sp, T_s))
+        if caps_kg_m2_s is not None:
+            j_raw = min(j_raw, max(0.0, float(caps_kg_m2_s[idx])))
+        j_arr[idx] = j_raw
+        q_ev += j_raw * sp.latent_heat_J_kg
+    if q_ev > evap.max_flux_cap_W_m2:
+        scale = evap.max_flux_cap_W_m2 / q_ev
+        j_arr *= scale
+        q_ev = evap.max_flux_cap_W_m2
+    return j_arr, q_ev, float(np.sum(j_arr))
+
+
+def _capped_volumetric_species_fluxes(
+    T: np.ndarray,
+    evap: EvaporationModel,
+    caps_kg_m3_s: np.ndarray | None,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Return (per-species rate [kg/(m^3*s)] shape (S,N), total heat sink [W/m^3], total mass rate [kg/(m^3*s)])."""
+    n_sp = len(evap.species)
+    n_c = len(T)
+    if n_sp == 0 or evap.specific_surface_area_m2_m3 <= 0.0:
+        return (
+            np.zeros((n_sp, n_c), dtype=float),
+            np.zeros(n_c, dtype=float),
+            np.zeros(n_c, dtype=float),
+        )
+    rates = np.zeros((n_sp, n_c), dtype=float)
+    q_vol = np.zeros(n_c, dtype=float)
+    a_v = evap.specific_surface_area_m2_m3
+    for idx, sp in enumerate(evap.species):
+        r_raw = a_v * np.asarray(evap.species_flux_kg_m2_s(sp, T), dtype=float)
+        if caps_kg_m3_s is not None:
+            r_raw = np.minimum(r_raw, np.maximum(0.0, caps_kg_m3_s[idx]))
+        rates[idx] = r_raw
+        q_vol += r_raw * sp.latent_heat_J_kg
+    return rates, q_vol, np.sum(rates, axis=0)
+
+
 def _boundary_flux_inward(
     T_cell: float,
     k_cell: float,
@@ -140,58 +195,65 @@ def _boundary_flux_inward(
     bc: BoundaryCondition,
     t_s: float,
     evap: EvaporationModel,
+    surf_caps_kg_m2_s: np.ndarray | None,
     bc_flux_override: Callable[[float, float], float] | None = None,
     bc_dirichlet_override: Callable[[float], float] | None = None,
-) -> tuple[float, float, float, float]:
-    """Compute inward heat flux q''_in [W/m^2] and diagnostics (q_rad_out, q_evap_out, j_evap)."""
+) -> tuple[float, float, float, float, float, np.ndarray]:
+    """Return (q_in, q_rad_out, q_evap_out, j_evap_tot, T_surface, j_species_vec)."""
+    n_sp = len(evap.species)
+    zeros_sp = np.zeros(n_sp, dtype=float)
+
     if bc.bc_type == "adiabatic":
-        return 0.0, 0.0, 0.0, 0.0
+        return 0.0, 0.0, 0.0, 0.0, T_cell, zeros_sp
 
     if bc.bc_type == "dirichlet":
         t_wall = bc_dirichlet_override(t_s) if bc_dirichlet_override is not None else bc.temperature_K
-        # Exact half-cell finite-volume Fourier conduction from wall face to first cell center
         q_in = k_cell * (t_wall - T_cell) / (0.5 * dx)
-        return float(q_in), 0.0, 0.0, 0.0
+        return float(q_in), 0.0, 0.0, 0.0, float(t_wall), zeros_sp
 
     if bc.bc_type == "neumann":
         q_ext = bc_flux_override(t_s, T_cell) if bc_flux_override is not None else bc.heat_flux_in_W_m2
-        return float(q_ext), 0.0, 0.0, 0.0
+        t_surf = T_cell + q_ext * (0.5 * dx) / k_cell
+        return float(q_ext), 0.0, 0.0, 0.0, float(t_surf), zeros_sp
 
-    # vacuum_radiation BC: solves k_cell*(T_s - T_cell)/(0.5*dx) = q_ext - eps*sigma*(T_s^4 - T_inf^4) - q_evap(T_s)
-    # Using exact surface-temperature energy balance for thin control-volume skin (valid when Bi_cell <= O(1)),
-    # or falls back to cell-face temperature evaluation T_s.
+    # vacuum_radiation single skin balance (NO double counting with internal k_rad(T)):
+    #   k_cell*(T_s - T_cell)/(0.5*dx) + eps*sigma*(T_s^4 - T_inf^4) + q_evap_capped(T_s) = q_ext
     q_ext = bc_flux_override(t_s, T_cell) if bc_flux_override is not None else bc.heat_flux_in_W_m2
     t_inf = bc.temperature_K
     eps = bc.emissivity
-
-    # Fast 1D Newton solve for exact boundary surface temperature T_s
-    t_s_val = max(T_cell, 50.0)
     h_half = k_cell / (0.5 * dx)
-    for _ in range(12):
+
+    t_s_val = max(T_cell, 50.0)
+    for _ in range(14):
         t_pos = max(t_s_val, 20.0)
         q_rad = eps * STEFAN_BOLTZMANN_W_M2_K4 * (t_pos**4 - t_inf**4)
-        q_evap = float(evap.total_surface_heat_flux_W_m2(t_pos)) if bc.enable_evaporation else 0.0
+        _, q_evap, _ = (
+            _capped_surface_species_fluxes(t_pos, evap, surf_caps_kg_m2_s)
+            if bc.enable_evaporation
+            else (zeros_sp, 0.0, 0.0)
+        )
         f_s = h_half * (t_pos - T_cell) + q_rad + q_evap - q_ext
         if abs(f_s) <= 1.0e-7 * (1.0 + abs(q_ext) + abs(q_rad) + abs(q_evap)):
             break
-        # Finite-difference surface Jacobian for robustness across steep evaporation curves
         dt_eps = max(1.0e-4, 1.0e-6 * t_pos)
         tp = t_pos + dt_eps
         q_rad_p = eps * STEFAN_BOLTZMANN_W_M2_K4 * (tp**4 - t_inf**4)
-        q_evap_p = float(evap.total_surface_heat_flux_W_m2(tp)) if bc.enable_evaporation else 0.0
+        _, q_evap_p, _ = (
+            _capped_surface_species_fluxes(tp, evap, surf_caps_kg_m2_s)
+            if bc.enable_evaporation
+            else (zeros_sp, 0.0, 0.0)
+        )
         df_s = (h_half * (tp - T_cell) + q_rad_p + q_evap_p - q_ext - f_s) / dt_eps
         step = -f_s / max(df_s, h_half)
         t_s_val = max(20.0, t_pos + max(-150.0, min(150.0, step)))
 
     q_rad_out = eps * STEFAN_BOLTZMANN_W_M2_K4 * (t_s_val**4 - t_inf**4)
-    q_evap_out = (
-        float(evap.total_surface_heat_flux_W_m2(t_s_val)) if bc.enable_evaporation else 0.0
-    )
-    j_evap_out = (
-        float(evap.total_mass_flux_kg_m2_s(t_s_val)) if bc.enable_evaporation else 0.0
-    )
+    if bc.enable_evaporation:
+        j_sp, q_evap_out, j_tot = _capped_surface_species_fluxes(t_s_val, evap, surf_caps_kg_m2_s)
+    else:
+        j_sp, q_evap_out, j_tot = zeros_sp, 0.0, 0.0
     q_in = q_ext - q_rad_out - q_evap_out
-    return float(q_in), float(q_rad_out), float(q_evap_out), float(j_evap_out)
+    return float(q_in), float(q_rad_out), float(q_evap_out), float(j_tot), float(t_s_val), j_sp
 
 
 def _spatial_operator_W_m3(
@@ -201,48 +263,66 @@ def _spatial_operator_W_m3(
     x_centers: np.ndarray,
     props: ThermalPropertyModel,
     config: ThermalSolverConfig,
+    caps_surf_l: np.ndarray | None,
+    caps_surf_r: np.ndarray | None,
+    caps_vol: np.ndarray | None,
     source_fn: Callable[[np.ndarray, float, np.ndarray], np.ndarray] | None,
     left_dirichlet_fn: Callable[[float], float] | None,
     right_dirichlet_fn: Callable[[float], float] | None,
     left_flux_fn: Callable[[float, float], float] | None,
     right_flux_fn: Callable[[float, float], float] | None,
-) -> tuple[np.ndarray, tuple[float, float, float, float], tuple[float, float, float, float], float]:
-    """Evaluate RHS flux divergence + sources [W/m^3] and boundary diagnostics."""
+) -> tuple[
+    np.ndarray,
+    tuple[float, float, float, float, float, np.ndarray],
+    tuple[float, float, float, float, float, np.ndarray],
+    np.ndarray,
+    np.ndarray,
+]:
+    """Evaluate RHS flux divergence + sources - capped volumetric evaporation [W/m^3]."""
     n = len(T)
     k = np.maximum(props.effective_conductivity_W_m_K(T), 1.0e-12)
-
-    # Harmonic-mean face conductivities across interior faces i + 1/2
     k_face = (2.0 * k[:-1] * k[1:]) / (k[:-1] + k[1:])
-    flux_int = -k_face * (T[1:] - T[:-1]) / dx  # W/m^2 pointing +x
+    flux_int = -k_face * (T[1:] - T[:-1]) / dx
 
-    q_l, rad_l, ev_l, j_l = _boundary_flux_inward(
-        float(T[0]), float(k[0]), dx, config.left_bc, t_s, config.evaporation, left_flux_fn, left_dirichlet_fn
+    ld = _boundary_flux_inward(
+        float(T[0]),
+        float(k[0]),
+        dx,
+        config.left_bc,
+        t_s,
+        config.evaporation,
+        caps_surf_l,
+        left_flux_fn,
+        left_dirichlet_fn,
     )
-    q_r, rad_r, ev_r, j_r = _boundary_flux_inward(
-        float(T[-1]), float(k[-1]), dx, config.right_bc, t_s, config.evaporation, right_flux_fn, right_dirichlet_fn
+    rd = _boundary_flux_inward(
+        float(T[-1]),
+        float(k[-1]),
+        dx,
+        config.right_bc,
+        t_s,
+        config.evaporation,
+        caps_surf_r,
+        right_flux_fn,
+        right_dirichlet_fn,
     )
 
     div_q = np.zeros(n, dtype=float)
     if n == 1:
-        div_q[0] = (q_l + q_r) / dx
+        div_q[0] = (ld[0] + rd[0]) / dx
     else:
-        div_q[0] = (q_l - flux_int[0]) / dx
+        div_q[0] = (ld[0] - flux_int[0]) / dx
         div_q[1:-1] = (flux_int[:-1] - flux_int[1:]) / dx
-        div_q[-1] = (flux_int[-1] + q_r) / dx
+        div_q[-1] = (flux_int[-1] + rd[0]) / dx
 
     q_src = (
         np.asarray(source_fn(x_centers, t_s, T), dtype=float)
         if source_fn is not None
         else np.zeros(n, dtype=float)
     )
-    q_evap_vol = config.evaporation.volumetric_heat_sink_W_m3(T)
-    j_evap_vol_int = float(np.sum(config.evaporation.volumetric_mass_sink_kg_m3_s(T)) * dx)
-
+    r_vol_sp, q_evap_vol, _ = _capped_volumetric_species_fluxes(T, config.evaporation, caps_vol)
     net_vol = div_q + q_src - q_evap_vol
-    left_diag = (q_l, rad_l, ev_l, j_l)
-    right_diag = (q_r, rad_r, ev_r, j_r)
-    evap_vol_total = float(np.sum(q_evap_vol) * dx)
-    return net_vol, left_diag, right_diag, (evap_vol_total + j_evap_vol_int * 0.0)
+    return net_vol, ld, rd, r_vol_sp, q_evap_vol
 
 
 def _cell_heat_capacity_J_m3_K(T: np.ndarray, props: ThermalPropertyModel) -> np.ndarray:
@@ -252,17 +332,41 @@ def _cell_heat_capacity_J_m3_K(T: np.ndarray, props: ThermalPropertyModel) -> np
 def _stored_energy_J_m2(
     T: np.ndarray, dx: float, props: ThermalPropertyModel, T_ref_K: float = 0.0
 ) -> float:
-    """Integrate sensible internal energy sum_i dx * integral_{T_ref}^{T_i} rho*cp(s) ds."""
-    # Exact Simpson 3-point quadrature per cell handles piecewise Schreiner Cp(T) to < 1e-8!
-    n_quad = 8
-    # Vectorized composite Simpson rule from T_ref_K to T_i
-    xi = np.linspace(0.0, 1.0, n_quad + 1)[:, None]  # (Q+1, 1)
-    t_grid = T_ref_K + xi * (T[None, :] - T_ref_K)
-    c_grid = _cell_heat_capacity_J_m3_K(t_grid, props)
-    w = np.ones(n_quad + 1, dtype=float)
+    """Integrate sensible internal energy using piecewise-split composite Simpson quadrature.
+
+    Splits the integration interval [T_ref_K, T_i] at known Cp(T) transition knots
+    (335 K and 365 K for Schreiner's Hemingway/Stebbins blend) so the result is
+    reference-datum independent to < 1e-10 relative error.
+    """
+    n_seg = 64  # even number of subintervals per smooth segment (< 5e-8 rel error across Stebbins 1/T^2)
+    w = np.ones(n_seg + 1, dtype=float)
     w[1:-1:2] = 4.0
     w[2:-2:2] = 2.0
-    cell_e = ((T - T_ref_K) / (3.0 * n_quad)) * (w @ c_grid)
+    xi = np.linspace(0.0, 1.0, n_seg + 1)[:, None]
+
+    # Breakpoints spanning the entire temperature range plus piecewise Cp blend knots
+    t_all = np.asarray(T, dtype=float)
+    knots = (335.0, 365.0)
+    t_lo = float(min(T_ref_K, float(np.min(t_all))))
+    t_hi = float(max(T_ref_K, float(np.max(t_all))))
+    edges = sorted({t_lo, t_hi, *(k for k in knots if t_lo < k < t_hi)})
+
+    # Integrate signed subintervals between consecutive edges overlapping [T_ref_K, T_i]
+    cell_e = np.zeros_like(t_all, dtype=float)
+    for e0, e1 in zip(edges[:-1], edges[1:]):
+        if e1 <= e0:
+            continue
+        # Clip each cell's interval [min(T_ref, T), max(T_ref, T)] to [e0, e1]
+        a = np.maximum(np.minimum(t_all, T_ref_K), e0)
+        b = np.minimum(np.maximum(t_all, T_ref_K), e1)
+        span = b - a
+        active = span > 0.0
+        if not np.any(active):
+            continue
+        t_grid = a[active][None, :] + xi * span[active][None, :]
+        c_grid = _cell_heat_capacity_J_m3_K(t_grid, props)
+        sign = np.where(t_all[active] >= T_ref_K, 1.0, -1.0)
+        cell_e[active] += sign * (span[active] / (3.0 * n_seg)) * (w @ c_grid)
     return float(np.sum(cell_e) * dx)
 
 
@@ -277,11 +381,19 @@ def solve_thermal_1d(
     left_flux_fn: Callable[[float, float], float] | None = None,
     right_flux_fn: Callable[[float, float], float] | None = None,
 ) -> ThermalResult:
-    """Solve the 1D transient finite-volume energy equation over [0, L] x [0, t_end]."""
+    """Solve the 1D transient finite-volume energy equation with finite volatile inventories."""
+    surf_l_active = config.left_bc.bc_type == "vacuum_radiation" and config.left_bc.enable_evaporation
+    surf_r_active = config.right_bc.bc_type == "vacuum_radiation" and config.right_bc.enable_evaporation
+    surf_active = surf_l_active or surf_r_active
+    vol_active = config.evaporation.specific_surface_area_m2_m3 > 0.0
+    if surf_active or vol_active:
+        config.evaporation.validate_inventories(surface_active=surf_active)
+
     n = config.n_cells
     dx = config.length_m / float(n)
     x_centers = (np.arange(n, dtype=float) + 0.5) * dx
     theta = 0.5 if config.time_scheme == "crank_nicolson" else 1.0
+    n_sp = len(config.evaporation.species)
 
     if callable(initial_temperature_K):
         T = np.asarray(initial_temperature_K(x_centers), dtype=float).copy()
@@ -292,11 +404,64 @@ def solve_thermal_1d(
     else:
         T = np.full(n, float(initial_temperature_K), dtype=float)
 
+    # Initialize exact per-species finite inventories
+    is_bounded_surf = np.array(
+        [sp.initial_inventory_kg_m2 is not None for sp in config.evaporation.species], dtype=bool
+    )
+    is_bounded_vol = np.array(
+        [sp.initial_inventory_kg_m3 is not None for sp in config.evaporation.species], dtype=bool
+    )
+    init_surf_each = np.array(
+        [
+            float(sp.initial_inventory_kg_m2) if sp.initial_inventory_kg_m2 is not None else math.inf
+            for sp in config.evaporation.species
+        ],
+        dtype=float,
+    )
+    init_vol_each = np.array(
+        [
+            float(sp.initial_inventory_kg_m3) if sp.initial_inventory_kg_m3 is not None else math.inf
+            for sp in config.evaporation.species
+        ],
+        dtype=float,
+    )
+
+    rem_surf_l = init_surf_each.copy() if surf_l_active else np.zeros(n_sp, dtype=float)
+    rem_surf_r = init_surf_each.copy() if surf_r_active else np.zeros(n_sp, dtype=float)
+    rem_vol_cell = np.repeat(init_vol_each[:, None], n, axis=1) if vol_active else np.zeros((n_sp, n), dtype=float)
+
+    init_total_m2 = np.zeros(n_sp, dtype=float)
+    sp_has_finite_total = np.zeros(n_sp, dtype=bool)
+    for j in range(n_sp):
+        fin = True
+        tot = 0.0
+        if surf_l_active:
+            if is_bounded_surf[j]:
+                tot += init_surf_each[j]
+            else:
+                fin = False
+        if surf_r_active:
+            if is_bounded_surf[j]:
+                tot += init_surf_each[j]
+            else:
+                fin = False
+        if vol_active:
+            if is_bounded_vol[j]:
+                tot += init_vol_each[j] * config.length_m
+            else:
+                fin = False
+        sp_has_finite_total[j] = fin
+        init_total_m2[j] = tot if fin else math.inf
+
+    cum_evap_sp = np.zeros(n_sp, dtype=float)
+    depletion_time_sp: list[float | None] = [None] * n_sp
+    boiling_flag_sp = [False] * n_sp
+
     n_steps = max(1, int(math.ceil(config.t_end_s / config.dt_s - 1.0e-12)))
     t_curr = 0.0
-    T_ref_energy = float(np.min(T))  # Shifts reference datum to minimize float cancellation
-
+    T_ref_energy = float(np.min(T))
     e_init = _stored_energy_J_m2(T, dx, props, T_ref_energy)
+
     times_hist: list[float] = [0.0]
     temp_hist: list[list[float]] = [T.tolist()]
 
@@ -313,11 +478,17 @@ def solve_thermal_1d(
     all_converged = True
     t_min_seen = float(np.min(T))
     t_max_seen = float(np.max(T))
+    t_surf_l_last = float(T[0])
+    t_surf_r_last = float(T[-1])
 
-    # Track domain validity flags cleanly
     flags: list[FalsificationFlag] = []
     messages: list[str] = []
     t_lo_env, t_hi_env = props.valid_temp_range_K
+    if isinstance(props, SchreinerRegolithProperties) and props.has_unvalidated_sintering_assumption:
+        messages.append(
+            "Advisory (PROP-002): Optional sintering conductivity transition is active and is "
+            "an UNVALIDATED_ENGINEERING_ASSUMPTION; loose-regolith reference bounds remain 100-1500 K."
+        )
 
     for step in range(1, n_steps + 1):
         t_next = min(config.t_end_s, step * config.dt_s)
@@ -325,22 +496,34 @@ def solve_thermal_1d(
         if dt <= 0.0:
             break
 
-        f_old, ld_old, rd_old, _ = _spatial_operator_W_m3(
+        # Cap old-state fluxes against remaining inventory / dt first
+        caps_old_l = rem_surf_l / dt
+        caps_old_r = rem_surf_r / dt
+        caps_old_v = rem_vol_cell / dt
+
+        f_old, ld_old, rd_old, rv_old, qev_old = _spatial_operator_W_m3(
             T,
             t_curr,
             dx,
             x_centers,
             props,
             config,
+            caps_old_l,
+            caps_old_r,
+            caps_old_v,
             source_fn,
             left_dirichlet_fn,
             right_dirichlet_fn,
             left_flux_fn,
             right_flux_fn,
         )
-        c_old = _cell_heat_capacity_J_m3_K(T, props)
 
-        # Solve nonlinear residual R(T_new) = C_mid * (T_new - T)/dt - theta*F(T_new) - (1-theta)*F(T) = 0
+        # Exact theta-weighted per-species cap for new state:
+        #   dt * (theta * J_new + (1 - theta) * J_old) <= rem_old
+        caps_new_l = np.maximum(0.0, (rem_surf_l / dt - (1.0 - theta) * ld_old[5]) / theta)
+        caps_new_r = np.maximum(0.0, (rem_surf_r / dt - (1.0 - theta) * rd_old[5]) / theta)
+        caps_new_v = np.maximum(0.0, (rem_vol_cell / dt - (1.0 - theta) * rv_old) / theta)
+
         T_new = T.copy()
         step_conv = False
         iters_used = 0
@@ -349,13 +532,16 @@ def solve_thermal_1d(
             iters_used = it
             T_mid = 0.5 * (T + T_new)
             c_mid = _cell_heat_capacity_J_m3_K(T_mid, props)
-            f_new, ld_new, rd_new, _ = _spatial_operator_W_m3(
+            f_new, _, _, _, _ = _spatial_operator_W_m3(
                 T_new,
                 t_next,
                 dx,
                 x_centers,
                 props,
                 config,
+                caps_new_l,
+                caps_new_r,
+                caps_new_v,
                 source_fn,
                 left_dirichlet_fn,
                 right_dirichlet_fn,
@@ -369,7 +555,6 @@ def solve_thermal_1d(
                 all_converged = False
                 break
 
-            # Build exact tridiagonal Jacobian using 3-color finite differences (3 evaluations, O(N)!)
             diag = np.zeros(n, dtype=float)
             lower = np.zeros(max(n - 1, 1), dtype=float)
             upper = np.zeros(max(n - 1, 1), dtype=float)
@@ -383,13 +568,16 @@ def solve_thermal_1d(
                 T_p[idx] += eps
                 T_mid_p = 0.5 * (T + T_p)
                 c_mid_p = _cell_heat_capacity_J_m3_K(T_mid_p, props)
-                f_p, _, _, _ = _spatial_operator_W_m3(
+                f_p, _, _, _, _ = _spatial_operator_W_m3(
                     T_p,
                     t_next,
                     dx,
                     x_centers,
                     props,
                     config,
+                    caps_new_l,
+                    caps_new_r,
+                    caps_new_v,
                     source_fn,
                     left_dirichlet_fn,
                     right_dirichlet_fn,
@@ -411,12 +599,11 @@ def solve_thermal_1d(
                 all_converged = False
                 break
 
-            max_step = float(np.max(np.abs(dT)))
             if not np.all(np.isfinite(dT)):
                 all_converged = False
                 break
 
-            # Positive-temperature & damping safeguard
+            max_step = float(np.max(np.abs(dT)))
             alpha = 1.0
             if np.any(T_new + alpha * dT <= 10.0):
                 neg_idx = np.where(dT < 0.0)[0]
@@ -433,40 +620,67 @@ def solve_thermal_1d(
         if not step_conv:
             all_converged = False
 
-        # Re-evaluate final end-of-step fluxes for exact theta-weighted energy accounting
-        f_new, ld_new, rd_new, _ = _spatial_operator_W_m3(
+        # Re-evaluate final end-of-step fluxes with identical per-species caps
+        _, ld_new, rd_new, rv_new, qev_new = _spatial_operator_W_m3(
             T_new,
             t_next,
             dx,
             x_centers,
             props,
             config,
+            caps_new_l,
+            caps_new_r,
+            caps_new_v,
             source_fn,
             left_dirichlet_fn,
             right_dirichlet_fn,
             left_flux_fn,
             right_flux_fn,
         )
+
+        # Exact theta-weighted boundary, radiative, and evaporative energy/mass updates
         cum_q_l += dt * (theta * ld_new[0] + (1.0 - theta) * ld_old[0])
         cum_q_r += dt * (theta * rd_new[0] + (1.0 - theta) * rd_old[0])
         cum_rad_l += dt * (theta * ld_new[1] + (1.0 - theta) * ld_old[1])
         cum_rad_r += dt * (theta * rd_new[1] + (1.0 - theta) * rd_old[1])
 
-        ev_surf_old = ld_old[2] + rd_old[2]
-        ev_surf_new = ld_new[2] + rd_new[2]
-        ev_vol_old = float(np.sum(config.evaporation.volumetric_heat_sink_W_m3(T)) * dx)
-        ev_vol_new = float(np.sum(config.evaporation.volumetric_heat_sink_W_m3(T_new)) * dx)
-        ev_vol_step = dt * (theta * ev_vol_new + (1.0 - theta) * ev_vol_old)
+        ev_surf_step = dt * (
+            theta * (ld_new[2] + rd_new[2]) + (1.0 - theta) * (ld_old[2] + rd_old[2])
+        )
+        ev_vol_step = dt * (
+            theta * float(np.sum(qev_new) * dx) + (1.0 - theta) * float(np.sum(qev_old) * dx)
+        )
         cum_evap_vol_q += ev_vol_step
-        cum_evap_q += dt * (theta * ev_surf_new + (1.0 - theta) * ev_surf_old) + ev_vol_step
+        cum_evap_q += ev_surf_step + ev_vol_step
 
-        j_old = ld_old[3] + rd_old[3] + float(
-            np.sum(config.evaporation.volumetric_mass_sink_kg_m3_s(T)) * dx
-        )
-        j_new = ld_new[3] + rd_new[3] + float(
-            np.sum(config.evaporation.volumetric_mass_sink_kg_m3_s(T_new)) * dx
-        )
-        cum_evap_m += dt * (theta * j_new + (1.0 - theta) * j_old)
+        # Update per-species finite inventories cleanly (zero overshoot guaranteed)
+        dm_l = dt * (theta * ld_new[5] + (1.0 - theta) * ld_old[5])
+        dm_r = dt * (theta * rd_new[5] + (1.0 - theta) * rd_old[5])
+        dm_v_cell = dt * (theta * rv_new + (1.0 - theta) * rv_old)
+
+        for j, sp in enumerate(config.evaporation.species):
+            if surf_l_active and math.isfinite(rem_surf_l[j]):
+                rem_surf_l[j] = max(0.0, rem_surf_l[j] - dm_l[j])
+            if surf_r_active and math.isfinite(rem_surf_r[j]):
+                rem_surf_r[j] = max(0.0, rem_surf_r[j] - dm_r[j])
+            if vol_active and np.all(np.isfinite(rem_vol_cell[j])):
+                rem_vol_cell[j] = np.maximum(0.0, rem_vol_cell[j] - dm_v_cell[j])
+
+            dm_sp_tot = float(dm_l[j] + dm_r[j] + np.sum(dm_v_cell[j]) * dx)
+            cum_evap_sp[j] += dm_sp_tot
+            cum_evap_m += dm_sp_tot
+
+            rem_tot_j = (
+                (rem_surf_l[j] if surf_l_active else 0.0)
+                + (rem_surf_r[j] if surf_r_active else 0.0)
+                + (float(np.sum(rem_vol_cell[j]) * dx) if vol_active else 0.0)
+            )
+            if sp_has_finite_total[j] and rem_tot_j <= 1.0e-15 * max(init_total_m2[j], 1.0e-12):
+                if depletion_time_sp[j] is None:
+                    depletion_time_sp[j] = float(t_next)
+
+            if sp.boiling_regime_exceeded(T_new, config.evaporation.total_chamber_pressure_Pa):
+                boiling_flag_sp[j] = True
 
         if source_fn is not None:
             s_old = float(np.sum(source_fn(x_centers, t_curr, T)) * dx)
@@ -475,6 +689,8 @@ def solve_thermal_1d(
 
         T = T_new
         t_curr = t_next
+        t_surf_l_last = ld_new[4]
+        t_surf_r_last = rd_new[4]
         t_min_seen = min(t_min_seen, float(np.min(T)))
         t_max_seen = max(t_max_seen, float(np.max(T)))
 
@@ -484,10 +700,7 @@ def solve_thermal_1d(
 
     e_final = _stored_energy_J_m2(T, dx, props, T_ref_energy)
     delta_e = e_final - e_init
-    # For vacuum_radiation BCs, q_in already equals q_ext - q_rad_out - q_evap_surf;
-    # only volumetric evaporation sink needs to be subtracted separately.
     net_energy_in = cum_q_l + cum_q_r + cum_src - cum_evap_vol_q
-
     energy_err = delta_e - net_energy_in
     denom = max(
         abs(delta_e),
@@ -496,6 +709,50 @@ def solve_thermal_1d(
     )
     energy_res_rel = abs(energy_err) / denom
 
+    # Build per-species conservation ledger
+    species_balances: dict[str, SpeciesMassBalance] = {}
+    mass_violation = False
+    for j, sp in enumerate(config.evaporation.species):
+        if sp_has_finite_total[j]:
+            rem_j = (
+                (rem_surf_l[j] if surf_l_active else 0.0)
+                + (rem_surf_r[j] if surf_r_active else 0.0)
+                + (float(np.sum(rem_vol_cell[j]) * dx) if vol_active else 0.0)
+            )
+            mb_err = init_total_m2[j] - cum_evap_sp[j] - rem_j
+            if abs(mb_err) > 1.0e-12 * max(init_total_m2[j], 1.0e-12) or cum_evap_sp[j] > init_total_m2[j] + 1.0e-14:
+                mass_violation = True
+            species_balances[sp.name] = SpeciesMassBalance(
+                species_name=sp.name,
+                inventory_basis_label=sp.inventory_basis_label,
+                initial_inventory_kg_m2=float(init_total_m2[j]),
+                cumulative_evaporated_kg_m2=float(cum_evap_sp[j]),
+                remaining_inventory_kg_m2=float(rem_j),
+                mass_balance_error_kg_m2=float(mb_err),
+                depleted=(rem_j <= 1.0e-15 * max(init_total_m2[j], 1.0e-12)),
+                depletion_time_s=depletion_time_sp[j],
+                boiling_regime_exceeded=boiling_flag_sp[j],
+            )
+        else:
+            species_balances[sp.name] = SpeciesMassBalance(
+                species_name=sp.name,
+                inventory_basis_label=sp.inventory_basis_label,
+                initial_inventory_kg_m2=None,
+                cumulative_evaporated_kg_m2=float(cum_evap_sp[j]),
+                remaining_inventory_kg_m2=None,
+                mass_balance_error_kg_m2=0.0,
+                depleted=False,
+                depletion_time_s=None,
+                boiling_regime_exceeded=boiling_flag_sp[j],
+            )
+
+    if any(boiling_flag_sp):
+        messages.append(
+            "Advisory (EVAP-BOIL): Equilibrium vapor pressure exceeded total chamber pressure "
+            f"({config.evaporation.total_chamber_pressure_Pa:.3g} Pa) for "
+            f"{[sp.name for sp, fl in zip(config.evaporation.species, boiling_flag_sp) if fl]}; "
+            "continuum boiling/bubbling may supersede stagnant-film diffusion."
+        )
     if t_min_seen < t_lo_env or t_max_seen > t_hi_env:
         flags.append(FalsificationFlag.OUT_OF_DOMAIN)
         messages.append(
@@ -505,6 +762,9 @@ def solve_thermal_1d(
     if not all_converged:
         flags.append(FalsificationFlag.NUMERICAL_NONCONVERGENCE)
         messages.append("One or more nonlinear Newton-Raphson time steps failed to converge.")
+    if mass_violation:
+        flags.append(FalsificationFlag.MASS_CONSERVATION_VIOLATION)
+        messages.append("Volatile species inventory mass-balance violation detected.")
     if energy_res_rel > config.energy_balance_rtol:
         flags.append(FalsificationFlag.ENERGY_BALANCE_VIOLATION)
         messages.append(
@@ -514,6 +774,7 @@ def solve_thermal_1d(
 
     hard_fail = {
         FalsificationFlag.NUMERICAL_NONCONVERGENCE,
+        FalsificationFlag.MASS_CONSERVATION_VIOLATION,
         FalsificationFlag.ENERGY_BALANCE_VIOLATION,
     }
     passed_verif = not any(f in hard_fail for f in flags)
@@ -522,7 +783,7 @@ def solve_thermal_1d(
         passed_verification_checks=passed_verif,
         model_falsified=False,
         flags=flags,
-        messages=messages or ["All Gate 2 numerical and energy-conservation checks passed."],
+        messages=messages or ["All Gate 2.1 numerical, mass, and energy-conservation checks passed."],
         energy_residual_rel=float(energy_res_rel),
     )
 
@@ -533,9 +794,9 @@ def solve_thermal_1d(
         physical_process_hardware_trl=2,
         human_review_approved=False,
         validated_domain_statement=(
-            "VERIFIED 1D transient finite-volume thermal engine (analytical conduction/radiation, "
-            "MMS, mesh/time convergence, energy closure). NOT physically validated against lunar "
-            "or laboratory vacuum burn experiments; physical hardware remains TRL 2."
+            "VERIFIED 1D transient finite-volume thermal engine (Gate 2.1 audited: separate "
+            "P_{v,j} vs P_tot, finite volatile inventory, traceable Schreiner 2016 bounds, "
+            "independent energy/mass closure). NOT physically validated; hardware TRL remains 2."
         ),
     )
 
@@ -546,6 +807,8 @@ def solve_thermal_1d(
         times_s=times_hist,
         temperature_history_K=temp_hist,
         final_temperature_K=T.tolist(),
+        surface_temperature_left_K=float(t_surf_l_last),
+        surface_temperature_right_K=float(t_surf_r_last),
         max_temperature_K=t_max_seen,
         min_temperature_K=t_min_seen,
         initial_stored_energy_J_m2=float(e_init),
@@ -558,6 +821,7 @@ def solve_thermal_1d(
         cumulative_radiative_loss_right_J_m2=float(cum_rad_r),
         cumulative_evaporative_heat_loss_J_m2=float(cum_evap_q),
         cumulative_evaporated_mass_kg_m2=float(cum_evap_m),
+        species_mass_balance=species_balances,
         energy_balance_error_J_m2=float(energy_err),
         energy_balance_residual_rel=float(energy_res_rel),
         max_newton_iterations_used=max_iters_seen,

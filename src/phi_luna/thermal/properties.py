@@ -53,19 +53,24 @@ class ThermalPropertyModel(ABC):
 class SchreinerRegolithProperties(BaseModel, ThermalPropertyModel):
     """Schreiner et al. (2016) vacuum lunar regolith effective conductivity and Cp model.
 
-    Equations:
-      - Loose vacuum regolith conductivity (valid 100-1500 K, hard vacuum):
+    Equations & literature audit (Gate 2.1):
+      - Loose dry vacuum regolith conductivity (valid 100-1500 K, hard vacuum):
             k_eff(T) = k_cond_0 + B_rad * T^3    [W/(m*K)]
-        where default coefficients (Schreiner 2016):
+        where default coefficients compiled from Schreiner et al. (2016) literature fits are:
             k_cond_0 = 1.561e-3 W/(m*K)
             B_rad    = 5.426e-11 W/(m*K^4)
-        Note: Solid-state sintering above ~1250 K and melting above ~1450-1550 K increase
-        k_cond by 10x-100x; an optional smooth sintered/molten conductivity floor can be
-        activated when `include_sintering_transition=True`, while keeping validity bounds explicit.
+        AUDIT NOTE (PROP-001): This 1-parameter cubic fit does NOT vary explicitly with
+        `bulk_density_kg_m3`; it represents loose Apollo-like dry granular soil (~1400-1800 kg/m^3).
+        Above ~1250-1500 K, sintering/melting increases k_cond by 10x-100x. The optional
+        `include_sintering_transition=True` sigmoid is strictly an UNVALIDATED_ENGINEERING_ASSUMPTION
+        and does NOT expand the primary Schreiner loose-regolith validity envelope (100-1500 K).
       - Piecewise specific heat capacity c_p(T) [J/(kg*K)]:
-            100 <= T <= 350 K : Hemingway et al. (1973) Apollo 4th-order polynomial (*1000 J/kg-K)
-            350 <  T <= 1500 K: Stebbins et al. (1984) 953.0 + 0.2524*T - 2.645e7*T^-2
-        Blended smoothly over [335, 365] K for C^0 Newton-Raphson stability.
+            100 <= T <= 350 K : Hemingway, Robie, & Wilson (1973) Apollo 4th-order polynomial:
+                -23.173 + 2.1270*T + 1.5009e-2*T^2 - 7.3699e-5*T^3 + 9.6552e-8*T^4
+                (NOT valid below ~90-100 K where Debye T^3 behavior dominates.)
+            350 <  T <= 1500 K: Stebbins, Carmichael, & Moret (1984) high-T silicate regression:
+                953.0 + 0.2524*T - 2.645e7*T^-2
+        Blended smoothly over [335, 365] K (~2.8% junction mismatch at 350 K) for C^0 stability.
     """
 
     bulk_density_kg_m3: float = Field(default=1500.0, gt=500.0, le=3500.0)
@@ -84,9 +89,12 @@ class SchreinerRegolithProperties(BaseModel, ThermalPropertyModel):
 
     @property
     def valid_temp_range_K(self) -> tuple[float, float]:
-        if self.include_sintering_transition:
-            return (100.0, 2200.0)
+        # Audit PROP-002: Never silently widen validity limits via an unvalidated sintering sigmoid.
         return (100.0, 1500.0)
+
+    @property
+    def has_unvalidated_sintering_assumption(self) -> bool:
+        return self.include_sintering_transition
 
     def density_kg_m3(self, T: np.ndarray) -> np.ndarray:
         return np.full_like(np.asarray(T, dtype=float), self.bulk_density_kg_m3, dtype=float)

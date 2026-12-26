@@ -9,6 +9,7 @@ from phi_luna.thermal.evaporation import (
     DEFAULT_VOLATILE_SPECIES,
     EvaporationModel,
     EvaporationSpecies,
+    SpeciesMassBalance,
 )
 from phi_luna.thermal.properties import (
     ConstantThermalProperties,
@@ -31,6 +32,7 @@ __all__ = [
     "EvaporationSpecies",
     "NonlinearPolynomialProperties",
     "SchreinerRegolithProperties",
+    "SpeciesMassBalance",
     "ThermalPropertyModel",
     "ThermalResult",
     "ThermalSolverConfig",

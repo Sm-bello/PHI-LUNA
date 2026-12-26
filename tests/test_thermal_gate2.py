@@ -254,11 +254,16 @@ def test_mms_nonlinear_spatial_and_temporal_convergence() -> None:
 
 
 def test_evaporation_energy_conservation_and_pressure_limits() -> None:
-    """Verify surface + volumetric Hertz-Knudsen evaporation conserves energy and obeys P_amb cutoff."""
+    """Verify surface + volumetric evaporation conserves energy and obeys P_{v,j} equilibrium cutoff."""
     props = SchreinerRegolithProperties(bulk_density_kg_m3=1500.0, include_sintering_transition=True)
-    mg = DEFAULT_VOLATILE_SPECIES["Mg"]
+    mg_eq = DEFAULT_VOLATILE_SPECIES["Mg"].with_inventory(
+        initial_inventory_kg_m2=0.5,
+        initial_inventory_kg_m3=5.0,
+        surface_vapor_partial_pressure_Pa=101_325.0,  # P_{v,Mg} > P_eq(1200 K) -> true VLE cutoff
+        inventory_basis_label="ILLUSTRATIVE_TEST_ASSUMPTION",
+    )
 
-    # High ambient pressure (> P_eq at 1200 K ~ 2e4 Pa) suppresses evaporation identically to zero
+    # Opposing species vapor partial pressure >= P_eq suppresses evaporation identically to zero
     cfg_suppressed = ThermalSolverConfig(
         length_m=0.02,
         n_cells=16,
@@ -269,19 +274,30 @@ def test_evaporation_energy_conservation_and_pressure_limits() -> None:
             bc_type="vacuum_radiation", temperature_K=100.0, emissivity=0.9, enable_evaporation=True
         ),
         right_bc=BoundaryCondition(bc_type="adiabatic"),
-        evaporation=EvaporationModel(species=[mg], ambient_pressure_Pa=101_325.0),
+        evaporation=EvaporationModel(
+            species=[mg_eq],
+            regime="background_gas_limited",
+            total_chamber_pressure_Pa=101_325.0,
+        ),
     )
     res_sup = solve_thermal_1d(cfg_suppressed, props, 1200.0)
     assert res_sup.cumulative_evaporated_mass_kg_m2 == 0.0
     assert res_sup.cumulative_evaporative_heat_loss_J_m2 == 0.0
     assert res_sup.energy_balance_residual_rel < 1.0e-6
 
-    # Hard vacuum (1e-4 Pa) triggers measurable Mg evaporative loss & exact energy closure
+    # Hard vacuum (P_{v,Mg} = 0, P_tot = 1e-4 Pa) triggers measurable Mg evaporative loss & exact closure
+    mg_vac = DEFAULT_VOLATILE_SPECIES["Mg"].with_inventory(
+        initial_inventory_kg_m2=0.5,
+        initial_inventory_kg_m3=5.0,
+        surface_vapor_partial_pressure_Pa=0.0,
+        inventory_basis_label="ILLUSTRATIVE_TEST_ASSUMPTION",
+    )
     cfg_vac = cfg_suppressed.model_copy(
         update={
             "evaporation": EvaporationModel(
-                species=[mg],
-                ambient_pressure_Pa=1.0e-4,
+                species=[mg_vac],
+                regime="background_gas_limited",
+                total_chamber_pressure_Pa=1.0e-4,
                 specific_surface_area_m2_m3=0.05,
             )
         }
@@ -291,6 +307,7 @@ def test_evaporation_energy_conservation_and_pressure_limits() -> None:
     assert res_vac.cumulative_evaporative_heat_loss_J_m2 > 0.0
     assert res_vac.max_temperature_K <= 1200.0 + 1.0e-6
     assert res_vac.energy_balance_residual_rel < 1.0e-5
+    assert abs(res_vac.species_mass_balance["Mg"].mass_balance_error_kg_m2) < 1.0e-12
 
 
 def test_stability_large_fourier_and_physical_limiting_cases() -> None:

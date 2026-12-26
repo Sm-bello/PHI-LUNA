@@ -1,7 +1,7 @@
 experiment_id: "LUNA-EXP-005"
-title: "1D Vacuum Porous Lunar Regolith Cooling, Pore Radiation & Volatile Evaporation Comparison"
-gate: 2
-software_version: "0.3.0"
+title: "1D Vacuum Porous Lunar Regolith Cooling, Pore Radiation & Audited Volatile Evaporation"
+gate: "2.1"
+software_baseline: "v0.3.0 (immutable)"
 property_model: "Schreiner_2016_Vacuum_Lunar_Regolith"
 bed:
   length_m: 0.05
@@ -21,17 +21,26 @@ boundary_conditions:
     external_flux_W_m2: 0.0
   right:
     bc_type: "adiabatic"
+illustrative_volatile_inventory:
+  species: "Mg"
+  initial_inventory_kg_m2: 0.05
+  surface_vapor_partial_pressure_Pa: 0.0
+  inventory_basis_label: "ILLUSTRATIVE_ASSUMPTION_NOT_FEEDSTOCK_DATA"
 cases:
   - name: "vacuum_radiation_only"
-    ambient_pressure_Pa: 1.0e-6
+    regime: "background_gas_limited"
+    total_chamber_pressure_Pa: 1.0e-6
     volatiles: []
-  - name: "vacuum_radiation_plus_mg_evap_hard_vac"
-    ambient_pressure_Pa: 1.0e-4
+  - name: "hard_vacuum_1e-4Pa_mg_finite_inventory"
+    regime: "background_gas_limited"
+    total_chamber_pressure_Pa: 1.0e-4
     volatiles: ["Mg"]
-  - name: "rough_vacuum_200Pa_plus_mg_evap"
-    ambient_pressure_Pa: 200.0
+  - name: "rough_vacuum_200Pa_inert_bg_mg_finite_inventory"
+    regime: "background_gas_limited"
+    total_chamber_pressure_Pa: 200.0
     volatiles: ["Mg"]
-  - name: "confined_1atm_mg_suppressed"
-    ambient_pressure_Pa: 101325.0
+  - name: "inert_1atm_argon_mg_diffusion_limited"
+    regime: "background_gas_limited"
+    total_chamber_pressure_Pa: 101325.0
     volatiles: ["Mg"]
-notes: "Runs purely within the loose Schreiner (2016) validity envelope (100-1500 K). Does not include exothermic reaction coupling (Gate 3) or physical lab validation."
+notes: "Gate 2.1 audit update: separates P_{v,Mg}=0 Pa from total inert chamber pressure P_tot and enforces an explicit illustrative finite Mg surface inventory (0.05 kg/m^2) so evaporation stops on depletion."

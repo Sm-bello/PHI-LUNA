@@ -24,7 +24,7 @@ The project investigates whether selected thermite-type or coupled thermochemica
 ```bash
 pip install -e ".[dev]"
 
-# 1. Run full Gate 1 + Gate 2 verification suite (26 tests: conservation, MMS, analytical, falsification)
+# 1. Run full Gate 1 + Gate 2 + Gate 2.1 verification suite (31 tests: conservation, MMS, audit, falsification)
 pytest -v
 
 # 2. Execute the independent benchmark registry audit (Gates 1-2 active; Gate 4 blind-locked)
@@ -33,8 +33,8 @@ phi-luna audit-benchmarks
 # 3. Run Gate 1 equilibrium & three-tier energy accounting
 phi-luna equilibrium --feedstock APOLLO_11_10084_HIGH_TI_MARE --reducer Al --fuel-wt-pct 20.0 --pinch-k 400
 
-# 4. Run Gate 2 1D transient vacuum thermal simulation with Mg evaporation
-phi-luna thermal --length 0.05 --n-cells 60 --t-end 600 --dt 2.0 --t0 1200 --pressure 1e-4 --volatiles Mg
+# 4. Run Gate 2.1 1D transient vacuum thermal simulation with finite Mg inventory
+phi-luna thermal --length 0.05 --n-cells 60 --t-end 600 --dt 2.0 --t0 1200 --pressure 1e-4 --volatiles Mg --volatile-inventory-kg-m2 0.05
 
 # 5. Reproduce Gate 2 experiment LUNA-EXP-005 & MMS convergence table
 python experiments/LUNA_EXP_005_thermal_vacuum/run_experiment.py
@@ -46,6 +46,7 @@ python experiments/LUNA_EXP_005_thermal_vacuum/run_experiment.py
 
 | Document | Scope & Deliverables |
 |---|---|
+| [`docs/gate2-1-physical-model-audit.md`](docs/gate2-1-physical-model-audit.md) | Gate 2.1 physical model audit & closure report: $P_{v,j}$ vs. $P_{\mathrm{tot}}$ evaporation fix, finite volatile-inventory accounting, Schreiner/Hemingway/Stebbins audit, datum-independent energy reconstruction, and updated `LUNA-EXP-005` results (`v0.3.0` tag preserved immutable). |
 | [`docs/gate2-thermal-engine-report.md`](docs/gate2-thermal-engine-report.md) | Gate 2 (`v0.3.0`) technical report: governing PDE, Schreiner (2016) properties, Hertz–Knudsen evaporation, 1D FVM discretization, exact analytical/MMS convergence tables, and `LUNA-EXP-005` results. |
 | [`docs/state-of-the-art-and-gap-analysis.md`](docs/state-of-the-art-and-gap-analysis.md) | Mare vs. highlands oxide/mineralogy audit ($\mathrm{Fe^{2+}}$ vs. terrestrial $\mathrm{Fe_2O_3}$, amorphous agglutinitic glass), thermodynamic Ellingham/enthalpy hierarchy, NASA/ESA/JAXA/ASI (*ORACLE*, MRE, FFC-Cambridge, CaRD) audit, vacuum & $1/6\,g$ physics gaps, and **P1–P10 criticality-ranked PhD gap table**. |
 | [`docs/multiphysics-simulation-architecture.md`](docs/multiphysics-simulation-architecture.md) | Coupled 5-layer simulation stack (`FactSage FToxid` / `Cantera` / `pycalphad` $\rightarrow$ heterogeneous SHS kinetics & phase-field/VOF Stokes–Marangoni melt coalescence $\rightarrow$ vacuum radiative–conductive porous-bed heat transfer & Knudsen volatilization $\rightarrow$ reactor scale-up & 5-rung terrestrial validation ladder). |

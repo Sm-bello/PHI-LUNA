@@ -121,7 +121,14 @@ def _cmd_thermal(args: argparse.Namespace) -> int:
         include_sintering_transition=args.include_sintering,
     )
     evap_species = (
-        [DEFAULT_VOLATILE_SPECIES[s] for s in args.volatiles]
+        [
+            DEFAULT_VOLATILE_SPECIES[s].with_inventory(
+                initial_inventory_kg_m2=args.volatile_inventory_kg_m2,
+                surface_vapor_partial_pressure_Pa=args.vapor_partial_pressure,
+                inventory_basis_label="CLI_USER_SPECIFIED",
+            )
+            for s in args.volatiles
+        ]
         if args.volatiles
         else []
     )
@@ -141,7 +148,8 @@ def _cmd_thermal(args: argparse.Namespace) -> int:
         right_bc=BoundaryCondition(bc_type="adiabatic"),
         evaporation=EvaporationModel(
             species=evap_species,
-            ambient_pressure_Pa=args.pressure,
+            regime=args.evap_regime,
+            total_chamber_pressure_Pa=args.pressure,
         ),
         snapshot_stride=max(1, int(args.t_end / args.dt / 20)),
     )
@@ -157,6 +165,9 @@ def _cmd_thermal(args: argparse.Namespace) -> int:
         "cumulative_radiative_loss_left_J_m2": round(res.cumulative_radiative_loss_left_J_m2, 2),
         "cumulative_evaporative_heat_loss_J_m2": round(res.cumulative_evaporative_heat_loss_J_m2, 2),
         "cumulative_evaporated_mass_kg_m2": res.cumulative_evaporated_mass_kg_m2,
+        "species_mass_balance": {
+            k: v.model_dump() for k, v in res.species_mass_balance.items()
+        },
         "energy_balance_residual_rel": res.energy_balance_residual_rel,
         "converged": res.converged,
         "verification_passed": res.falsification.passed_verification_checks,
@@ -214,6 +225,13 @@ def main(argv: list[str] | None = None) -> int:
     p_th.add_argument("--emissivity", type=float, default=0.90)
     p_th.add_argument("--pressure", type=float, default=1.0e-6)
     p_th.add_argument("--volatiles", nargs="*", default=[], choices=sorted(DEFAULT_VOLATILE_SPECIES))
+    p_th.add_argument(
+        "--evap-regime",
+        default="background_gas_limited",
+        choices=["free_molecular", "background_gas_limited"],
+    )
+    p_th.add_argument("--volatile-inventory-kg-m2", type=float, default=None)
+    p_th.add_argument("--vapor-partial-pressure", type=float, default=0.0)
     p_th.add_argument("--include-sintering", action="store_true")
 
     ns = parser.parse_args(argv)

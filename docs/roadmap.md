@@ -23,6 +23,13 @@ Software maturity (`PLANNED` -> `IMPLEMENTED` -> `VERIFIED` -> `VALIDATED_FOR_DE
 - [x] Analytic limiting-case, mesh-convergence ($p_x \approx 1.90\text{–}2.01$), time-step convergence (CN $p_t \approx 1.97\text{–}2.00$, BE $p_t \approx 0.99\text{–}1.00$), stiff stability ($\mathrm{Fo} = 250$), and nonlinear MMS verification.
 - [x] Reproducible experiment [`LUNA-EXP-005`](../experiments/LUNA_EXP_005_thermal_vacuum/) and technical report [`docs/gate2-thermal-engine-report.md`](gate2-thermal-engine-report.md).
 
+## Gate 2.1 — Physical Model Audit & Closure (Completed on `main` post-`v0.3.0`)
+- [x] Separated species vapor partial pressure $P_{v,j}$ from total chamber pressure $P_{\mathrm{tot}}$ with explicit `free_molecular` vs. `background_gas_limited` regimes (`EVAP-001`).
+- [x] Enforced explicit finite per-species volatile inventory accounting with zero overshoot and depletion-triggered latent-sink shutoff (`INV-001`).
+- [x] Audited Schreiner (2016), Hemingway (1973), and Stebbins (1984) correlations; kept `(100, 1500) K` bounds fixed and tagged optional sintering sigmoid unvalidated (`PROP-001`, `PROP-002`).
+- [x] Fixed piecewise-split Simpson quadrature (`n_seg = 64`) for datum-independent energy reconstruction (`NUM-001`) and verified zero pore/surface radiation double counting (`EN-001`).
+- [x] Technical audit report [`docs/gate2-1-physical-model-audit.md`](gate2-1-physical-model-audit.md) (`31/31` pytest passing; immutable `v0.3.0` tag preserved).
+
 ## Gate 3 — Coupled Process Model & Calibration
 - [ ] Macro-kinetic heterogeneous SHS reaction module (`phi_luna.kinetics`) coupled to Gate 1 + Gate 2.
 - [ ] Parameter calibration strictly against designated $1\text{ atm }\mathrm{Ar}$ combustion dataset (`BM_COMB_001`, Delgado & Shafirovich, 2013) with posterior calibration uncertainty propagated into `UQReport`.
