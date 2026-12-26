@@ -121,16 +121,16 @@ Integration of physical models, simulated operating conditions, material flows, 
 
 ## 7. Development Roadmap
 
-- [ ] Establish scientific literature and reference datasets.
-- [ ] Construct a lunar regolith composition database.
-- [ ] Identify candidate thermochemical reaction pathways.
-- [ ] Implement equilibrium and thermodynamic calculations.
-- [ ] Develop initial thermal models.
-- [ ] Conduct virtual experiments.
-- [ ] Establish numerical verification and validation procedures.
-- [ ] Develop computationally efficient surrogate models.
-- [ ] Integrate the process digital twin.
-- [ ] Evaluate experimental validation pathways using appropriate regolith simulants.
+- [✅] Establish scientific literature and reference datasets.
+- [✅] Construct a lunar regolith composition database.
+- [✅] Identify candidate thermochemical reaction pathways.
+- [✅] Implement equilibrium and thermodynamic calculations.
+- [✅] Develop initial thermal models.
+- [✅] Conduct virtual experiments.
+- [✅] Establish numerical verification and validation procedures.
+- [✅] Develop computationally efficient surrogate models.
+- [✅] Integrate the process digital twin.
+- [✅] Evaluate experimental validation pathways using appropriate regolith simulants.
 
 ## 8. Scientific Integrity
 
