@@ -1,0 +1,717 @@
+{
+  "experiment_id": "LUNA_EXP_013_audited_trade_and_sensitivity",
+  "supersedes": "LUNA_EXP_012_mission_trade_and_screening",
+  "software_maturity": "VERIFIED_SCREENING_MODEL",
+  "physical_hardware_trl": 2,
+  "gate3_fitting_performed": false,
+  "first_law_partition_apollo11_al20": [
+    {
+      "pressure_Pa": 0.0001,
+      "T_eq_K": 1082.48,
+      "q_theo_kJ_kg": 1636.24,
+      "condensed_above_298_kJ_kg": 786.35,
+      "vapor_loss_kJ_kg": 849.89,
+      "identity_err_J_kg": 0.0,
+      "tier2_fixed_Wh_kg": 163.39,
+      "tier3_fixed_Wh_kg": 98.14
+    },
+    {
+      "pressure_Pa": 1.0,
+      "T_eq_K": 1386.97,
+      "q_theo_kJ_kg": 1636.24,
+      "condensed_above_298_kJ_kg": 1176.77,
+      "vapor_loss_kJ_kg": 459.46,
+      "identity_err_J_kg": 1.862645149230957e-09,
+      "tier2_fixed_Wh_kg": 244.51,
+      "tier3_fixed_Wh_kg": 154.93
+    },
+    {
+      "pressure_Pa": 200.0,
+      "T_eq_K": 1667.46,
+      "q_theo_kJ_kg": 1636.24,
+      "condensed_above_298_kJ_kg": 1510.2,
+      "vapor_loss_kJ_kg": 126.04,
+      "identity_err_J_kg": 0.0,
+      "tier2_fixed_Wh_kg": 313.79,
+      "tier3_fixed_Wh_kg": 203.42
+    },
+    {
+      "pressure_Pa": 101325.0,
+      "T_eq_K": 1676.79,
+      "q_theo_kJ_kg": 1636.24,
+      "condensed_above_298_kJ_kg": 1521.51,
+      "vapor_loss_kJ_kg": 114.72,
+      "identity_err_J_kg": 0.0,
+      "tier2_fixed_Wh_kg": 316.14,
+      "tier3_fixed_Wh_kg": 205.07
+    }
+  ],
+  "nominal_trade_200Pa": {
+    "mission": {
+      "demand_W_th": 500.0,
+      "duration_h": 384.0,
+      "process_pinch_temperature_K": 400.0,
+      "daylight_recharge_duration_h": 336.0
+    },
+    "feedstock_id": "APOLLO_11_10084_HIGH_TI_MARE",
+    "reducer": "Al",
+    "fuel_wt_pct": 20.0,
+    "pressure_Pa": 200.0,
+    "tier1_theoretical_Wh_per_kg_batch": 454.51009552788923,
+    "tier2_retained_Wh_per_kg_batch": 313.7855526454318,
+    "tier3_recoverable_Wh_per_kg_batch": 203.42189727039298,
+    "net_delivered_after_storage_Wh_per_kg_batch": 152.56642295279474,
+    "batch_mass_required_kg": 1258.4682545739852,
+    "records": [
+      {
+        "architecture_id": "thermite_earth_imported_al",
+        "display_name": "PHI-LUNA Thermite (Earth-Imported Al, incl. handling/containment)",
+        "fuel_origin": "earth_imported",
+        "scenario_status": "BASELINE_SCREENING",
+        "earth_delivered_mass_kg": 417.2783334605369,
+        "lunar_regolith_used_kg": 1006.7746036591882,
+        "nighttime_electrical_power_W_e": 2.5,
+        "effective_Wh_th_per_kg_earth": 460.12453703915577,
+        "output_grade_K": 1667.461933504863,
+        "recoverable_metal_kg": 0.0,
+        "theoretical_reduced_metal_kg": 266.30849033443155,
+        "round_trip_efficiency_upper_bound": 0.05448800819742669,
+        "mass_breakdown_kg": {
+          "reactor_hx_kg": 20.0,
+          "containment_and_gas_kg": 72.58468254573985,
+          "regolith_handling_kg": 65.0,
+          "ignition_battery_kg": 8.0,
+          "imported_fuel_kg": 251.69365091479705
+        },
+        "throttleable": true,
+        "regulatory_barrier": false,
+        "requires_continuous_power": false,
+        "provenance_label": "ILLUSTRATIVE_SYSTEM_ASSUMPTION",
+        "caveats": [
+          "Anchored to fixed Tier 3 energy (203.4 Wh_th/kg_batch; net after 25% 384 h storage loss = 152.6 Wh_th/kg_batch).",
+          "Physical hardware/process remains TRL 2; Gate 3 kinetic calibration pending C5 (Delgado 2013 PDF).",
+          "Conservative metal credit: 0.0 kg ingot counted (266.3 kg reduced stays locked in slag/cermet).",
+          "Earth-mass leverage on consumables: 4.0 kg regolith per 1 kg Al (hardware + storage losses included; NOT a proven '7x lighter than Li-ion' claim)."
+        ]
+      },
+      {
+        "architecture_id": "thermite_lander_scrap_al_al",
+        "display_name": "PHI-LUNA Thermite (SPECULATIVE: Repurposed Lander Al Scrap)",
+        "fuel_origin": "lander_scrap_al",
+        "scenario_status": "SPECULATIVE",
+        "earth_delivered_mass_kg": 190.58468254573984,
+        "lunar_regolith_used_kg": 1006.7746036591882,
+        "nighttime_electrical_power_W_e": 2.5,
+        "effective_Wh_th_per_kg_earth": 1007.4261868023968,
+        "output_grade_K": 1667.461933504863,
+        "recoverable_metal_kg": 0.0,
+        "theoretical_reduced_metal_kg": 266.30849033443155,
+        "round_trip_efficiency_upper_bound": 0.05448800819742669,
+        "mass_breakdown_kg": {
+          "reactor_hx_kg": 20.0,
+          "containment_and_gas_kg": 72.58468254573985,
+          "regolith_handling_kg": 65.0,
+          "ignition_battery_kg": 8.0,
+          "scrap_processing_kg": 25.0
+        },
+        "throttleable": true,
+        "regulatory_barrier": false,
+        "requires_continuous_power": false,
+        "provenance_label": "ILLUSTRATIVE_SYSTEM_ASSUMPTION",
+        "caveats": [
+          "Anchored to fixed Tier 3 energy (203.4 Wh_th/kg_batch; net after 25% 384 h storage loss = 152.6 Wh_th/kg_batch).",
+          "Physical hardware/process remains TRL 2; Gate 3 kinetic calibration pending C5 (Delgado 2013 PDF).",
+          "Conservative metal credit: 0.0 kg ingot counted (266.3 kg reduced stays locked in slag/cermet).",
+          "SPECULATIVE: assumes finite, accessible, separable lander Al scrap; excludes upstream transport mass."
+        ]
+      },
+      {
+        "architecture_id": "thermite_daytime_mre_regenerated_al",
+        "display_name": "PHI-LUNA Thermal Battery (SPECULATIVE: Daytime MRE Al)",
+        "fuel_origin": "daytime_mre_regenerated",
+        "scenario_status": "SPECULATIVE",
+        "earth_delivered_mass_kg": 585.0741007370683,
+        "lunar_regolith_used_kg": 1006.7746036591882,
+        "nighttime_electrical_power_W_e": 2.5,
+        "effective_Wh_th_per_kg_earth": 328.16356040734166,
+        "output_grade_K": 1667.461933504863,
+        "recoverable_metal_kg": 0.0,
+        "theoretical_reduced_metal_kg": 266.30849033443155,
+        "round_trip_efficiency_upper_bound": 0.05448800819742669,
+        "mass_breakdown_kg": {
+          "reactor_hx_kg": 20.0,
+          "containment_and_gas_kg": 72.58468254573985,
+          "regolith_handling_kg": 65.0,
+          "ignition_battery_kg": 8.0,
+          "daytime_mre_solar_alloc_kg": 419.48941819132847
+        },
+        "throttleable": true,
+        "regulatory_barrier": false,
+        "requires_continuous_power": true,
+        "provenance_label": "ILLUSTRATIVE_SYSTEM_ASSUMPTION",
+        "caveats": [
+          "Anchored to fixed Tier 3 energy (203.4 Wh_th/kg_batch; net after 25% 384 h storage loss = 152.6 Wh_th/kg_batch).",
+          "Physical hardware/process remains TRL 2; Gate 3 kinetic calibration pending C5 (Delgado 2013 PDF).",
+          "Conservative metal credit: 0.0 kg ingot counted (266.3 kg reduced stays locked in slag/cermet).",
+          "SPECULATIVE: spent Al stays locked in slag; thermal round-trip is only 5.4% (requires 10.49 kW_e daytime recharge; omits full electrolysis plant BOP/storage losses)."
+        ]
+      },
+      {
+        "architecture_id": "li_ion_battery_heater",
+        "display_name": "Li-ion Battery + Resistive Heater",
+        "fuel_origin": "solar_daytime_stored_elec",
+        "scenario_status": "BASELINE_SCREENING",
+        "earth_delivered_mass_kg": 1600.6402561024413,
+        "lunar_regolith_used_kg": 0.0,
+        "nighttime_electrical_power_W_e": 510.2040816326531,
+        "effective_Wh_th_per_kg_earth": 119.95199999999998,
+        "output_grade_K": 380.0,
+        "recoverable_metal_kg": 0.0,
+        "theoretical_reduced_metal_kg": 0.0,
+        "round_trip_efficiency_upper_bound": 0.85,
+        "mass_breakdown_kg": {
+          "battery_pack_kg": 1600.6402561024413
+        },
+        "throttleable": true,
+        "regulatory_barrier": false,
+        "requires_continuous_power": false,
+        "provenance_label": "LITERATURE_ESTIMATE",
+        "caveats": [
+          "Wins at short durations / low total energy (<~15-25 kWh_th).",
+          "Low-grade Joule heat only; requires thermal control through 40-140 K lunar night."
+        ]
+      },
+      {
+        "architecture_id": "rhu_lwrhu_class",
+        "display_name": "Radioisotope Heater Unit (LWRHU-class)",
+        "fuel_origin": "earth_pu238",
+        "scenario_status": "BASELINE_SCREENING",
+        "earth_delivered_mass_kg": 33.333333333333336,
+        "lunar_regolith_used_kg": 0.0,
+        "nighttime_electrical_power_W_e": 0.0,
+        "effective_Wh_th_per_kg_earth": 5760.0,
+        "output_grade_K": 420.0,
+        "recoverable_metal_kg": 0.0,
+        "theoretical_reduced_metal_kg": 0.0,
+        "round_trip_efficiency_upper_bound": null,
+        "mass_breakdown_kg": {
+          "rhu_integrated_kg": 33.333333333333336
+        },
+        "throttleable": false,
+        "regulatory_barrier": true,
+        "requires_continuous_power": false,
+        "provenance_label": "LITERATURE_ESTIMATE",
+        "caveats": [
+          "Lowest raw mass for long continuous low-grade survival heat.",
+          "Strict Pu-238 government licensing/export controls; CANNOT turn off during lunar day."
+        ]
+      },
+      {
+        "architecture_id": "fission_continuous_baseline",
+        "display_name": "Fission-Electric / Continuous MRE-Class Plant",
+        "fuel_origin": "earth_nuclear_core",
+        "scenario_status": "BASELINE_SCREENING",
+        "earth_delivered_mass_kg": 400.0,
+        "lunar_regolith_used_kg": 0.0,
+        "nighttime_electrical_power_W_e": 510.2040816326531,
+        "effective_Wh_th_per_kg_earth": 480.0,
+        "output_grade_K": 1800.0,
+        "recoverable_metal_kg": 0.0,
+        "theoretical_reduced_metal_kg": 0.0,
+        "round_trip_efficiency_upper_bound": null,
+        "mass_breakdown_kg": {
+          "fission_system_kg": 400.0
+        },
+        "throttleable": true,
+        "regulatory_barrier": true,
+        "requires_continuous_power": true,
+        "provenance_label": "ILLUSTRATIVE_SYSTEM_ASSUMPTION",
+        "caveats": [
+          "Dominates continuous multi-kW plants and bulk O2 production (NASA MRE regime).",
+          "400 kg floor is an ILLUSTRATIVE assumption (Kilopower-class), not a universal fission benchmark."
+        ]
+      }
+    ],
+    "mass_ranges": [
+      {
+        "architecture_id": "thermite_earth_imported_al_200Pa",
+        "scenario_status": "BASELINE_SCREENING",
+        "pressure_Pa": 200.0,
+        "low_mass_kg": 242.8,
+        "nominal_mass_kg": 417.3,
+        "high_mass_kg": 1023.1,
+        "round_trip_efficiency_nominal": 0.0545,
+        "notes": "Includes storage loss, containment (at 200 Pa), and regolith handling."
+      },
+      {
+        "architecture_id": "thermite_earth_imported_al_vac",
+        "scenario_status": "BASELINE_SCREENING",
+        "pressure_Pa": 0.0001,
+        "low_mass_kg": 392.1,
+        "nominal_mass_kg": 614.7,
+        "high_mass_kg": 1560.6,
+        "round_trip_efficiency_nominal": 0.0263,
+        "notes": "Includes storage loss, containment (at 200 Pa), and regolith handling."
+      },
+      {
+        "architecture_id": "thermite_lander_scrap_al_al_200Pa",
+        "scenario_status": "SPECULATIVE",
+        "pressure_Pa": 200.0,
+        "low_mass_kg": 99.2,
+        "nominal_mass_kg": 190.6,
+        "high_mass_kg": 408.0,
+        "round_trip_efficiency_nominal": 0.0545,
+        "notes": "SPECULATIVE finite scrap; excludes upstream landed mass."
+      },
+      {
+        "architecture_id": "thermite_lander_scrap_al_al_vac",
+        "scenario_status": "SPECULATIVE",
+        "pressure_Pa": 0.0001,
+        "low_mass_kg": 70.0,
+        "nominal_mass_kg": 118.0,
+        "high_mass_kg": 208.0,
+        "round_trip_efficiency_nominal": 0.0263,
+        "notes": "SPECULATIVE finite scrap; excludes upstream landed mass."
+      },
+      {
+        "architecture_id": "thermite_daytime_mre_regenerated_al_200Pa",
+        "scenario_status": "SPECULATIVE",
+        "pressure_Pa": 200.0,
+        "low_mass_kg": 355.1,
+        "nominal_mass_kg": 585.1,
+        "high_mass_kg": 1449.9,
+        "round_trip_efficiency_nominal": 0.0545,
+        "notes": "SPECULATIVE closed-loop thermal battery (~7% round-trip; spent Al in slag)."
+      },
+      {
+        "architecture_id": "thermite_daytime_mre_regenerated_al_vac",
+        "scenario_status": "SPECULATIVE",
+        "pressure_Pa": 0.0001,
+        "low_mass_kg": 623.5,
+        "nominal_mass_kg": 962.5,
+        "high_mass_kg": 2479.0,
+        "round_trip_efficiency_nominal": 0.0263,
+        "notes": "SPECULATIVE closed-loop thermal battery (~7% round-trip; spent Al in slag)."
+      },
+      {
+        "architecture_id": "li_ion_battery_heater",
+        "scenario_status": "BASELINE_SCREENING",
+        "pressure_Pa": 0.0,
+        "low_mass_kg": 1309.6,
+        "nominal_mass_kg": 1600.6,
+        "high_mass_kg": 2216.3,
+        "round_trip_efficiency_nominal": 0.85,
+        "notes": "130-220 Wh_e/kg cell range, DoD=0.80, pack derate=0.85, heater=0.98."
+      }
+    ],
+    "lowest_mass_unconstrained_id": "rhu_lwrhu_class",
+    "lowest_mass_non_nuclear_id": "thermite_lander_scrap_al_al",
+    "software_maturity": "VERIFIED_SCREENING_MODEL",
+    "physical_hardware_trl": 2
+  },
+  "nominal_trade_1e4Pa_open_vacuum": {
+    "mission": {
+      "demand_W_th": 500.0,
+      "duration_h": 384.0,
+      "process_pinch_temperature_K": 400.0,
+      "daylight_recharge_duration_h": 336.0
+    },
+    "feedstock_id": "APOLLO_11_10084_HIGH_TI_MARE",
+    "reducer": "Al",
+    "fuel_wt_pct": 20.0,
+    "pressure_Pa": 0.0001,
+    "tier1_theoretical_Wh_per_kg_batch": 454.51009552788923,
+    "tier2_retained_Wh_per_kg_batch": 163.38600829667877,
+    "tier3_recoverable_Wh_per_kg_batch": 98.14221622626587,
+    "net_delivered_after_storage_Wh_per_kg_batch": 73.6066621696994,
+    "batch_mass_required_kg": 2608.4595380421674,
+    "records": [
+      {
+        "architecture_id": "thermite_earth_imported_al",
+        "display_name": "PHI-LUNA Thermite (Earth-Imported Al, incl. handling/containment)",
+        "fuel_origin": "earth_imported",
+        "scenario_status": "BASELINE_SCREENING",
+        "earth_delivered_mass_kg": 614.6919076084336,
+        "lunar_regolith_used_kg": 2086.767630433734,
+        "nighttime_electrical_power_W_e": 2.5,
+        "effective_Wh_th_per_kg_earth": 312.3515986195582,
+        "output_grade_K": 1082.478287495321,
+        "recoverable_metal_kg": 0.0,
+        "theoretical_reduced_metal_kg": 466.76997991288715,
+        "round_trip_efficiency_upper_bound": 0.0262880936320355,
+        "mass_breakdown_kg": {
+          "reactor_hx_kg": 20.0,
+          "containment_and_gas_kg": 0.0,
+          "regolith_handling_kg": 65.0,
+          "ignition_battery_kg": 8.0,
+          "imported_fuel_kg": 521.6919076084336
+        },
+        "throttleable": true,
+        "regulatory_barrier": false,
+        "requires_continuous_power": false,
+        "provenance_label": "ILLUSTRATIVE_SYSTEM_ASSUMPTION",
+        "caveats": [
+          "Anchored to fixed Tier 3 energy (98.1 Wh_th/kg_batch; net after 25% 384 h storage loss = 73.6 Wh_th/kg_batch).",
+          "Physical hardware/process remains TRL 2; Gate 3 kinetic calibration pending C5 (Delgado 2013 PDF).",
+          "Conservative metal credit: 0.0 kg ingot counted (466.8 kg reduced stays locked in slag/cermet).",
+          "Earth-mass leverage on consumables: 4.0 kg regolith per 1 kg Al (hardware + storage losses included; NOT a proven '7x lighter than Li-ion' claim)."
+        ]
+      },
+      {
+        "architecture_id": "thermite_lander_scrap_al_al",
+        "display_name": "PHI-LUNA Thermite (SPECULATIVE: Repurposed Lander Al Scrap)",
+        "fuel_origin": "lander_scrap_al",
+        "scenario_status": "SPECULATIVE",
+        "earth_delivered_mass_kg": 118.0,
+        "lunar_regolith_used_kg": 2086.767630433734,
+        "nighttime_electrical_power_W_e": 2.5,
+        "effective_Wh_th_per_kg_earth": 1627.1186440677966,
+        "output_grade_K": 1082.478287495321,
+        "recoverable_metal_kg": 0.0,
+        "theoretical_reduced_metal_kg": 466.76997991288715,
+        "round_trip_efficiency_upper_bound": 0.0262880936320355,
+        "mass_breakdown_kg": {
+          "reactor_hx_kg": 20.0,
+          "containment_and_gas_kg": 0.0,
+          "regolith_handling_kg": 65.0,
+          "ignition_battery_kg": 8.0,
+          "scrap_processing_kg": 25.0
+        },
+        "throttleable": true,
+        "regulatory_barrier": false,
+        "requires_continuous_power": false,
+        "provenance_label": "ILLUSTRATIVE_SYSTEM_ASSUMPTION",
+        "caveats": [
+          "Anchored to fixed Tier 3 energy (98.1 Wh_th/kg_batch; net after 25% 384 h storage loss = 73.6 Wh_th/kg_batch).",
+          "Physical hardware/process remains TRL 2; Gate 3 kinetic calibration pending C5 (Delgado 2013 PDF).",
+          "Conservative metal credit: 0.0 kg ingot counted (466.8 kg reduced stays locked in slag/cermet).",
+          "SPECULATIVE: assumes finite, accessible, separable lander Al scrap; excludes upstream transport mass."
+        ]
+      },
+      {
+        "architecture_id": "thermite_daytime_mre_regenerated_al",
+        "display_name": "PHI-LUNA Thermal Battery (SPECULATIVE: Daytime MRE Al)",
+        "fuel_origin": "daytime_mre_regenerated",
+        "scenario_status": "SPECULATIVE",
+        "earth_delivered_mass_kg": 962.4865126807226,
+        "lunar_regolith_used_kg": 2086.767630433734,
+        "nighttime_electrical_power_W_e": 2.5,
+        "effective_Wh_th_per_kg_earth": 199.48331480016336,
+        "output_grade_K": 1082.478287495321,
+        "recoverable_metal_kg": 0.0,
+        "theoretical_reduced_metal_kg": 466.76997991288715,
+        "round_trip_efficiency_upper_bound": 0.0262880936320355,
+        "mass_breakdown_kg": {
+          "reactor_hx_kg": 20.0,
+          "containment_and_gas_kg": 0.0,
+          "regolith_handling_kg": 65.0,
+          "ignition_battery_kg": 8.0,
+          "daytime_mre_solar_alloc_kg": 869.4865126807226
+        },
+        "throttleable": true,
+        "regulatory_barrier": false,
+        "requires_continuous_power": true,
+        "provenance_label": "ILLUSTRATIVE_SYSTEM_ASSUMPTION",
+        "caveats": [
+          "Anchored to fixed Tier 3 energy (98.1 Wh_th/kg_batch; net after 25% 384 h storage loss = 73.6 Wh_th/kg_batch).",
+          "Physical hardware/process remains TRL 2; Gate 3 kinetic calibration pending C5 (Delgado 2013 PDF).",
+          "Conservative metal credit: 0.0 kg ingot counted (466.8 kg reduced stays locked in slag/cermet).",
+          "SPECULATIVE: spent Al stays locked in slag; thermal round-trip is only 2.6% (requires 21.74 kW_e daytime recharge; omits full electrolysis plant BOP/storage losses)."
+        ]
+      },
+      {
+        "architecture_id": "li_ion_battery_heater",
+        "display_name": "Li-ion Battery + Resistive Heater",
+        "fuel_origin": "solar_daytime_stored_elec",
+        "scenario_status": "BASELINE_SCREENING",
+        "earth_delivered_mass_kg": 1600.6402561024413,
+        "lunar_regolith_used_kg": 0.0,
+        "nighttime_electrical_power_W_e": 510.2040816326531,
+        "effective_Wh_th_per_kg_earth": 119.95199999999998,
+        "output_grade_K": 380.0,
+        "recoverable_metal_kg": 0.0,
+        "theoretical_reduced_metal_kg": 0.0,
+        "round_trip_efficiency_upper_bound": 0.85,
+        "mass_breakdown_kg": {
+          "battery_pack_kg": 1600.6402561024413
+        },
+        "throttleable": true,
+        "regulatory_barrier": false,
+        "requires_continuous_power": false,
+        "provenance_label": "LITERATURE_ESTIMATE",
+        "caveats": [
+          "Wins at short durations / low total energy (<~15-25 kWh_th).",
+          "Low-grade Joule heat only; requires thermal control through 40-140 K lunar night."
+        ]
+      },
+      {
+        "architecture_id": "rhu_lwrhu_class",
+        "display_name": "Radioisotope Heater Unit (LWRHU-class)",
+        "fuel_origin": "earth_pu238",
+        "scenario_status": "BASELINE_SCREENING",
+        "earth_delivered_mass_kg": 33.333333333333336,
+        "lunar_regolith_used_kg": 0.0,
+        "nighttime_electrical_power_W_e": 0.0,
+        "effective_Wh_th_per_kg_earth": 5760.0,
+        "output_grade_K": 420.0,
+        "recoverable_metal_kg": 0.0,
+        "theoretical_reduced_metal_kg": 0.0,
+        "round_trip_efficiency_upper_bound": null,
+        "mass_breakdown_kg": {
+          "rhu_integrated_kg": 33.333333333333336
+        },
+        "throttleable": false,
+        "regulatory_barrier": true,
+        "requires_continuous_power": false,
+        "provenance_label": "LITERATURE_ESTIMATE",
+        "caveats": [
+          "Lowest raw mass for long continuous low-grade survival heat.",
+          "Strict Pu-238 government licensing/export controls; CANNOT turn off during lunar day."
+        ]
+      },
+      {
+        "architecture_id": "fission_continuous_baseline",
+        "display_name": "Fission-Electric / Continuous MRE-Class Plant",
+        "fuel_origin": "earth_nuclear_core",
+        "scenario_status": "BASELINE_SCREENING",
+        "earth_delivered_mass_kg": 400.0,
+        "lunar_regolith_used_kg": 0.0,
+        "nighttime_electrical_power_W_e": 510.2040816326531,
+        "effective_Wh_th_per_kg_earth": 480.0,
+        "output_grade_K": 1800.0,
+        "recoverable_metal_kg": 0.0,
+        "theoretical_reduced_metal_kg": 0.0,
+        "round_trip_efficiency_upper_bound": null,
+        "mass_breakdown_kg": {
+          "fission_system_kg": 400.0
+        },
+        "throttleable": true,
+        "regulatory_barrier": true,
+        "requires_continuous_power": true,
+        "provenance_label": "ILLUSTRATIVE_SYSTEM_ASSUMPTION",
+        "caveats": [
+          "Dominates continuous multi-kW plants and bulk O2 production (NASA MRE regime).",
+          "400 kg floor is an ILLUSTRATIVE assumption (Kilopower-class), not a universal fission benchmark."
+        ]
+      }
+    ],
+    "mass_ranges": [
+      {
+        "architecture_id": "thermite_earth_imported_al_200Pa",
+        "scenario_status": "BASELINE_SCREENING",
+        "pressure_Pa": 200.0,
+        "low_mass_kg": 242.8,
+        "nominal_mass_kg": 417.3,
+        "high_mass_kg": 1023.1,
+        "round_trip_efficiency_nominal": 0.0545,
+        "notes": "Includes storage loss, containment (at 200 Pa), and regolith handling."
+      },
+      {
+        "architecture_id": "thermite_earth_imported_al_vac",
+        "scenario_status": "BASELINE_SCREENING",
+        "pressure_Pa": 0.0001,
+        "low_mass_kg": 392.1,
+        "nominal_mass_kg": 614.7,
+        "high_mass_kg": 1560.6,
+        "round_trip_efficiency_nominal": 0.0263,
+        "notes": "Includes storage loss, containment (at 200 Pa), and regolith handling."
+      },
+      {
+        "architecture_id": "thermite_lander_scrap_al_al_200Pa",
+        "scenario_status": "SPECULATIVE",
+        "pressure_Pa": 200.0,
+        "low_mass_kg": 99.2,
+        "nominal_mass_kg": 190.6,
+        "high_mass_kg": 408.0,
+        "round_trip_efficiency_nominal": 0.0545,
+        "notes": "SPECULATIVE finite scrap; excludes upstream landed mass."
+      },
+      {
+        "architecture_id": "thermite_lander_scrap_al_al_vac",
+        "scenario_status": "SPECULATIVE",
+        "pressure_Pa": 0.0001,
+        "low_mass_kg": 70.0,
+        "nominal_mass_kg": 118.0,
+        "high_mass_kg": 208.0,
+        "round_trip_efficiency_nominal": 0.0263,
+        "notes": "SPECULATIVE finite scrap; excludes upstream landed mass."
+      },
+      {
+        "architecture_id": "thermite_daytime_mre_regenerated_al_200Pa",
+        "scenario_status": "SPECULATIVE",
+        "pressure_Pa": 200.0,
+        "low_mass_kg": 355.1,
+        "nominal_mass_kg": 585.1,
+        "high_mass_kg": 1449.9,
+        "round_trip_efficiency_nominal": 0.0545,
+        "notes": "SPECULATIVE closed-loop thermal battery (~7% round-trip; spent Al in slag)."
+      },
+      {
+        "architecture_id": "thermite_daytime_mre_regenerated_al_vac",
+        "scenario_status": "SPECULATIVE",
+        "pressure_Pa": 0.0001,
+        "low_mass_kg": 623.5,
+        "nominal_mass_kg": 962.5,
+        "high_mass_kg": 2479.0,
+        "round_trip_efficiency_nominal": 0.0263,
+        "notes": "SPECULATIVE closed-loop thermal battery (~7% round-trip; spent Al in slag)."
+      },
+      {
+        "architecture_id": "li_ion_battery_heater",
+        "scenario_status": "BASELINE_SCREENING",
+        "pressure_Pa": 0.0,
+        "low_mass_kg": 1309.6,
+        "nominal_mass_kg": 1600.6,
+        "high_mass_kg": 2216.3,
+        "round_trip_efficiency_nominal": 0.85,
+        "notes": "130-220 Wh_e/kg cell range, DoD=0.80, pack derate=0.85, heater=0.98."
+      }
+    ],
+    "lowest_mass_unconstrained_id": "rhu_lwrhu_class",
+    "lowest_mass_non_nuclear_id": "thermite_lander_scrap_al_al",
+    "software_maturity": "VERIFIED_SCREENING_MODEL",
+    "physical_hardware_trl": 2
+  },
+  "oat_sensitivity_earth_al_200Pa": [
+    {
+      "parameter": "Conversion completeness (60% -> 92%)",
+      "baseline_kg": 417.3,
+      "high_mass_kg": 540.3,
+      "low_mass_kg": 395.7,
+      "swing_kg": 144.6
+    },
+    {
+      "parameter": "384 h storage loss (45% -> 10%)",
+      "baseline_kg": 417.3,
+      "high_mass_kg": 513.4,
+      "low_mass_kg": 373.2,
+      "swing_kg": 140.1
+    },
+    {
+      "parameter": "Regolith handling mass (140 -> 25 kg)",
+      "baseline_kg": 417.3,
+      "high_mass_kg": 492.3,
+      "low_mass_kg": 377.3,
+      "swing_kg": 115.0
+    },
+    {
+      "parameter": "Pinch temperature (700 K -> 350 K)",
+      "baseline_kg": 417.3,
+      "high_mass_kg": 521.8,
+      "low_mass_kg": 406.9,
+      "swing_kg": 114.9
+    },
+    {
+      "parameter": "HX effectiveness (0.55 -> 0.80)",
+      "baseline_kg": 417.3,
+      "high_mass_kg": 489.4,
+      "low_mass_kg": 384.2,
+      "swing_kg": 105.1
+    },
+    {
+      "parameter": "Containment vessel (120 -> 25 kg)",
+      "baseline_kg": 417.3,
+      "high_mass_kg": 477.3,
+      "low_mass_kg": 382.3,
+      "swing_kg": 95.0
+    },
+    {
+      "parameter": "Reactor hardware (35/20 -> 12/8 kg)",
+      "baseline_kg": 417.3,
+      "high_mass_kg": 432.3,
+      "low_mass_kg": 409.3,
+      "swing_kg": 23.0
+    }
+  ],
+  "screening_beneficiation_caveat": "MARE_ILMENITE_ENRICHED_60 omits beneficiation equipment mass, energy, and yield losses; do NOT compare directly to raw unbeneficiated regolith without charging preprocessing.",
+  "pressure_sweep_fixed": [
+    {
+      "feedstock_id": "APOLLO_11_10084_HIGH_TI_MARE",
+      "reducer": "Al",
+      "fuel_wt_pct": 20.0,
+      "pressure_Pa": 0.0001,
+      "T_eq_K": 1082.48,
+      "volatile_gas_mass_fraction": 0.08851,
+      "volatile_enthalpy_loss_kJ_kg": 849.89,
+      "tier3_Wh_kg_batch": 98.14,
+      "reduced_metal_kg_kg_batch": 0.1789
+    },
+    {
+      "feedstock_id": "APOLLO_11_10084_HIGH_TI_MARE",
+      "reducer": "Al",
+      "fuel_wt_pct": 20.0,
+      "pressure_Pa": 1.0,
+      "T_eq_K": 1386.97,
+      "volatile_gas_mass_fraction": 0.04192,
+      "volatile_enthalpy_loss_kJ_kg": 459.46,
+      "tier3_Wh_kg_batch": 154.93,
+      "reduced_metal_kg_kg_batch": 0.1938
+    },
+    {
+      "feedstock_id": "APOLLO_11_10084_HIGH_TI_MARE",
+      "reducer": "Al",
+      "fuel_wt_pct": 20.0,
+      "pressure_Pa": 200.0,
+      "T_eq_K": 1667.46,
+      "volatile_gas_mass_fraction": 0.01687,
+      "volatile_enthalpy_loss_kJ_kg": 126.04,
+      "tier3_Wh_kg_batch": 203.42,
+      "reduced_metal_kg_kg_batch": 0.2116
+    },
+    {
+      "feedstock_id": "APOLLO_11_10084_HIGH_TI_MARE",
+      "reducer": "Al",
+      "fuel_wt_pct": 20.0,
+      "pressure_Pa": 101325.0,
+      "T_eq_K": 1676.79,
+      "volatile_gas_mass_fraction": 0.00282,
+      "volatile_enthalpy_loss_kJ_kg": 114.72,
+      "tier3_Wh_kg_batch": 205.07,
+      "reduced_metal_kg_kg_batch": 0.2161
+    },
+    {
+      "feedstock_id": "JSC_1A_MACROBBIE_2025",
+      "reducer": "Mg",
+      "fuel_wt_pct": 20.0,
+      "pressure_Pa": 0.0001,
+      "T_eq_K": 1003.66,
+      "volatile_gas_mass_fraction": 0.09802,
+      "volatile_enthalpy_loss_kJ_kg": 938.96,
+      "tier3_Wh_kg_batch": 90.1,
+      "reduced_metal_kg_kg_batch": 0.1086
+    },
+    {
+      "feedstock_id": "JSC_1A_MACROBBIE_2025",
+      "reducer": "Mg",
+      "fuel_wt_pct": 20.0,
+      "pressure_Pa": 1.0,
+      "T_eq_K": 1181.59,
+      "volatile_gas_mass_fraction": 0.0794,
+      "volatile_enthalpy_loss_kJ_kg": 731.57,
+      "tier3_Wh_kg_batch": 120.27,
+      "reduced_metal_kg_kg_batch": 0.1194
+    },
+    {
+      "feedstock_id": "JSC_1A_MACROBBIE_2025",
+      "reducer": "Mg",
+      "fuel_wt_pct": 20.0,
+      "pressure_Pa": 200.0,
+      "T_eq_K": 1484.89,
+      "volatile_gas_mass_fraction": 0.04513,
+      "volatile_enthalpy_loss_kJ_kg": 364.78,
+      "tier3_Wh_kg_batch": 173.61,
+      "reduced_metal_kg_kg_batch": 0.1392
+    },
+    {
+      "feedstock_id": "JSC_1A_MACROBBIE_2025",
+      "reducer": "Mg",
+      "fuel_wt_pct": 20.0,
+      "pressure_Pa": 101325.0,
+      "T_eq_K": 1676.78,
+      "volatile_gas_mass_fraction": 0.01648,
+      "volatile_enthalpy_loss_kJ_kg": 124.57,
+      "tier3_Wh_kg_batch": 208.55,
+      "reduced_metal_kg_kg_batch": 0.1557
+    }
+  ]
+}

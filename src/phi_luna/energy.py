@@ -125,9 +125,12 @@ def compute_three_tier_energy(
         - res_tref.equilibrium_enthalpy_J_per_kg_batch,
     )
 
-    # Tier 2: Retained thermal energy after incomplete conversion, volatile escape, and wall loss
+    # First-Law energy partition at T_eq:
+    #   condensed_sensible_latent_above_298 + volatile_loss_J == q_theo_J
+    # Therefore `condensed_sensible_latent_above_298` ALREADY excludes the enthalpy carried away
+    # by escaping vapor! Subtracting `volatile_loss_J` again would double-count vapor loss.
     gross_after_conv = cfg.conversion_completeness * max(
-        0.0, min(q_theo_J, condensed_sensible_latent_above_298) - volatile_loss_J
+        0.0, min(q_theo_J, condensed_sensible_latent_above_298)
     )
     q_retained_J = max(0.0, gross_after_conv * (1.0 - cfg.burn_window_radiative_loss_fraction))
 

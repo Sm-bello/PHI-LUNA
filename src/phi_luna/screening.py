@@ -62,6 +62,10 @@ class ScreeningReport(BaseModel):
     points: list[ScreeningPoint]
     pareto_points: list[ScreeningPoint]
     pressure_sweep_summary: list[dict[str, float | str]] = Field(default_factory=list)
+    beneficiation_caveat: str = (
+        "MARE_ILMENITE_ENRICHED_60 omits beneficiation equipment mass, energy, and yield losses; "
+        "do NOT compare directly to raw unbeneficiated regolith without charging preprocessing."
+    )
 
 
 def _classify_stability_guardrail(
