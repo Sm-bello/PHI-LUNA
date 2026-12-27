@@ -36,7 +36,10 @@ phi-luna equilibrium --feedstock APOLLO_11_10084_HIGH_TI_MARE --reducer Al --fue
 # 4. Run Gate 2.1 1D transient vacuum thermal simulation with finite Mg inventory
 phi-luna thermal --length 0.05 --n-cells 60 --t-end 600 --dt 2.0 --t0 1200 --pressure 1e-4 --volatiles Mg --volatile-inventory-kg-m2 0.05
 
-# 5. Reproduce Gate 2 experiment LUNA-EXP-005 & MMS convergence table
+# 5. Launch the local interactive browser workbench (zero extra dependencies)
+phi-luna workbench --port 8765
+
+# 6. Reproduce Gate 2 experiment LUNA-EXP-005 & MMS convergence table
 python experiments/LUNA_EXP_005_thermal_vacuum/run_experiment.py
 ```
 

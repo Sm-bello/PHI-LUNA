@@ -11,6 +11,7 @@ from phi_luna.energy import EnergyAccountingConfig, compute_three_tier_energy
 from phi_luna.regolith import list_reference_regoliths, load_reference_regolith
 from phi_luna.screening import run_feedstock_screening
 from phi_luna.systems import MissionThermalSpec, run_mission_trade_study
+from phi_luna.workbench import run_workbench
 from phi_luna.thermal import (
     BoundaryCondition,
     DEFAULT_VOLATILE_SPECIES,
@@ -215,6 +216,11 @@ def _cmd_screen(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_workbench(args: argparse.Namespace) -> int:
+    run_workbench(host=args.host, port=args.port, open_browser=not args.no_browser)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="phi-luna",
@@ -270,7 +276,7 @@ def main(argv: list[str] | None = None) -> int:
     p_th.add_argument("--vapor-partial-pressure", type=float, default=0.0)
     p_th.add_argument("--include-sintering", action="store_true")
 
-    p_tr = sub.add_parser("trade", help="Run head-to-head mission trade & ESM comparison (LUNA-EXP-012)")
+    p_tr = sub.add_parser("trade", help="Run audited mission trade & ESM ranges (LUNA-EXP-013)")
     p_tr.add_argument("--demand-w", type=float, default=500.0)
     p_tr.add_argument("--duration-h", type=float, default=384.0)
     p_tr.add_argument("--pinch-k", type=float, default=400.0)
@@ -290,6 +296,11 @@ def main(argv: list[str] | None = None) -> int:
     p_sc.add_argument("--completeness", type=float, default=0.85)
     p_sc.add_argument("--pinch-k", type=float, default=400.0)
 
+    p_wb = sub.add_parser("workbench", help="Launch local browser-based interactive workbench")
+    p_wb.add_argument("--host", default="127.0.0.1")
+    p_wb.add_argument("--port", type=int, default=8765)
+    p_wb.add_argument("--no-browser", action="store_true")
+
     ns = parser.parse_args(argv)
     if ns.command == "audit-benchmarks":
         return _cmd_audit_benchmarks(ns)
@@ -303,6 +314,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_trade(ns)
     if ns.command == "screen":
         return _cmd_screen(ns)
+    if ns.command == "workbench":
+        return _cmd_workbench(ns)
     return 1
 
 
