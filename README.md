@@ -46,6 +46,7 @@ python experiments/LUNA_EXP_005_thermal_vacuum/run_experiment.py
 
 | Document | Scope & Deliverables |
 |---|---|
+| [`docs/mission-trade-and-differentiation.md`](docs/mission-trade-and-differentiation.md) | **`LUNA-EXP-012`** head-to-head mission trade & ESM comparison (Tier 3 recoverable heat vs. Li-ion, LWRHU, and fission/MRE), open-vacuum volatilization collapse (`10⁻⁴ Pa` → `200 Pa`), regime dominance maps, and ilmenite Pareto frontier. |
 | [`docs/gate2.2-independent-audit.md`](docs/gate2.2-independent-audit.md) | Mission 005 Gate 2.2 independent evidence & thermodynamic integrity audit (`GATE_3_NOT_READY` pre-closure baseline; `BM_VAC_001` verified from open-access MacRobbie 2025 PDF, `BM_COMB_001` kept `UNVERIFIED_SOURCE`). |
 | [`docs/benchmark-registry-audit.md`](docs/benchmark-registry-audit.md) | Benchmark taxonomy & provenance audit (`SANITY_CHECK`, `ANALYTICAL_VERIFICATION`, `CROSS_MODEL_COMPARISON`, `HELD_OUT_VALIDATION`), MacRobbie (2025) Table 2/Table 4 extraction, and interval-overlap → quadrature falsification fix. |
 | [`docs/thermodynamic-phase-audit.md`](docs/thermodynamic-phase-audit.md) | Phase routing audit explaining why non-ideal molten slag mixing claims were dropped (`nist_stoichiometric_condensed` active default; unreferenced `W_ij` disabled). |

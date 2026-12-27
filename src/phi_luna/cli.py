@@ -9,6 +9,8 @@ import sys
 from phi_luna.benchmarks import discover_benchmarks, evaluate_gate1_benchmark
 from phi_luna.energy import EnergyAccountingConfig, compute_three_tier_energy
 from phi_luna.regolith import list_reference_regoliths, load_reference_regolith
+from phi_luna.screening import run_feedstock_screening
+from phi_luna.systems import MissionThermalSpec, run_mission_trade_study
 from phi_luna.thermal import (
     BoundaryCondition,
     DEFAULT_VOLATILE_SPECIES,
@@ -184,6 +186,35 @@ def _cmd_thermal(args: argparse.Namespace) -> int:
     return 0 if res.falsification.passed_verification_checks else 1
 
 
+def _cmd_trade(args: argparse.Namespace) -> int:
+    mission = MissionThermalSpec(
+        demand_W_th=args.demand_w,
+        duration_h=args.duration_h,
+        process_pinch_temperature_K=args.pinch_k,
+    )
+    rep = run_mission_trade_study(
+        mission,
+        feedstock_id=args.feedstock,
+        reducer=args.reducer,
+        fuel_wt_pct=args.fuel_wt_pct,
+        pressure_Pa=args.pressure,
+        conversion_completeness=args.completeness,
+        separation_recovery_factor=args.sep_recovery,
+    )
+    print(rep.model_dump_json(indent=2))
+    return 0
+
+
+def _cmd_screen(args: argparse.Namespace) -> int:
+    rep = run_feedstock_screening(
+        pressure_Pa=args.pressure,
+        conversion_completeness=args.completeness,
+        pinch_temperature_K=args.pinch_k,
+    )
+    print(rep.model_dump_json(indent=2))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="phi-luna",
@@ -239,6 +270,26 @@ def main(argv: list[str] | None = None) -> int:
     p_th.add_argument("--vapor-partial-pressure", type=float, default=0.0)
     p_th.add_argument("--include-sintering", action="store_true")
 
+    p_tr = sub.add_parser("trade", help="Run head-to-head mission trade & ESM comparison (LUNA-EXP-012)")
+    p_tr.add_argument("--demand-w", type=float, default=500.0)
+    p_tr.add_argument("--duration-h", type=float, default=384.0)
+    p_tr.add_argument("--pinch-k", type=float, default=400.0)
+    p_tr.add_argument(
+        "--feedstock",
+        default="APOLLO_11_10084_HIGH_TI_MARE",
+        choices=list_reference_regoliths(),
+    )
+    p_tr.add_argument("--reducer", default="Al", choices=["Al", "Mg", "Al80Mg20"])
+    p_tr.add_argument("--fuel-wt-pct", type=float, default=20.0)
+    p_tr.add_argument("--pressure", type=float, default=200.0)
+    p_tr.add_argument("--completeness", type=float, default=0.85)
+    p_tr.add_argument("--sep-recovery", type=float, default=0.0)
+
+    p_sc = sub.add_parser("screen", help="Run multi-feedstock, pressure & Pareto screening")
+    p_sc.add_argument("--pressure", type=float, default=200.0)
+    p_sc.add_argument("--completeness", type=float, default=0.85)
+    p_sc.add_argument("--pinch-k", type=float, default=400.0)
+
     ns = parser.parse_args(argv)
     if ns.command == "audit-benchmarks":
         return _cmd_audit_benchmarks(ns)
@@ -248,6 +299,10 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_uq(ns)
     if ns.command == "thermal":
         return _cmd_thermal(ns)
+    if ns.command == "trade":
+        return _cmd_trade(ns)
+    if ns.command == "screen":
+        return _cmd_screen(ns)
     return 1
 
 
